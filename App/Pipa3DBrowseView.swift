@@ -33,7 +33,7 @@ struct Pipa3DBrowseView: View {
 
     @State private var yaw: Double = 0
     @State private var pitch: Double = 0
-    @State private var baseZoom: Double = 1
+    @State private var baseZoom: Double = 0.9
     @GestureState private var pinch = BrowsePinchState()
     @GestureState private var drag = BrowseDragState()
 
@@ -41,6 +41,9 @@ struct Pipa3DBrowseView: View {
     @State private var selected: PipaPart? = nil
     /// 第二级：点名称后才展开的完整介绍。
     @State private var showDetail = false
+
+    /// 真机 3DGS 扫描模型：从视频重建、裁出的真实 Pipa，用 WebGL 渲染。
+    @State private var showSplat = false
 
     private var zoom: Double {
         min(max(baseZoom * Double(pinch.scale), Pipa3DCamera.minZoom),
@@ -123,6 +126,7 @@ struct Pipa3DBrowseView: View {
         }
         .background(PipaPalette.paper)
         .foregroundStyle(PipaPalette.ink)
+        .fullScreenCover(isPresented: $showSplat) { PipaSplatSheet() }
     }
 
     // MARK: - Face
@@ -140,7 +144,7 @@ struct Pipa3DBrowseView: View {
             Button {
                 yaw = 0
                 pitch = 0
-                baseZoom = 1
+                baseZoom = 0.9
                 selected = nil
                 showDetail = false
             } label: {
@@ -151,6 +155,15 @@ struct Pipa3DBrowseView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("复位视角")
+
+            Button { showSplat = true } label: {
+                Image(systemName: "cube.transparent")
+                    .font(.system(size: 14, weight: .regular))
+                    .frame(width: 34, height: 34)
+                    .background(.white.opacity(0.66), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("查看三维扫描模型")
 
             Button(action: onEnterPlay) {
                 HStack(spacing: 5) {

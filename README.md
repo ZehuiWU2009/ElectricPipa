@@ -1,4 +1,4 @@
-> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.6 below; older descriptions document previous versions.
+> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.13 below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
 
@@ -297,7 +297,7 @@ Each round below was driven by something the previous round could not do. The fi
 - Verified 32,256 hits across 4 screen sizes × 21 angle pairs × 3 view transforms; the 3D round-trip error is zero, and the legacy 2D lookup collapses to 7% accuracy once the model is dragged, which is what motivated the upgrade
 - New `App/Pipa3DBoardView.swift` is a drop-in for the photo board with the same interface: rotatable (±20° yaw, ±14° pitch) and pinch-zoomable (0.85×–1.6×), carrying the string/fret animations, note labels and cinnabar hit marker. The real instrument photo is texture-mapped onto the 3D body through a horizontal-band affine approximation — exact on the front view, under 1 pt residual when tilted
 - `AudioEngine` is now robust on real devices: the audio core is optional, `ensureStarted()` returns a Bool and writes a `startupError`, and all six play-entry points guard against a failed session instead of force-unwrapping and crashing on the first pluck. Audio pre-starts on appearance, with a visible error banner on failure
-- `Info.plist` adds `UIRequiresFullScreen` and drops the legacy `armv7` capability, clearing the iPad multitasking orientation warning
+- `Info.plist` addressed the iPad multitasking orientation warning and dropped the legacy `armv7` capability; the current build declares all four interface orientations and no longer sets `UIRequiresFullScreen`
 - New `Scripts/`: `verify-3d-app-geometry.swift` (regression for the shipping geometry), `verify-3d-geometry.swift`, and `export_fret_anchors.py` (semantic-3DGS 32-fret anchor export used in the interaction study)
 
 ### v2.2 · Fitting the instrument from its own recordings (2026-11-16)
@@ -344,6 +344,37 @@ Each round below was driven by something the previous round could not do. The fi
 - Two changes. The Debug configuration now optimises Swift like Release does, which is the difference between 384% and 5% of one core for four strings; and a voice releases itself once its partials and residual have faded below -120 dBFS, so a string that has gone quiet stops costing the render thread anything until it is struck again
 - The sound is unchanged: the same 39 checks still pass, golden samples still within 1.2e-9, and the release only fires at a level below the speaker's own noise floor
 - The console probes are quiet again. What is left prints only when the render thread produces no samples while a voice is sounding, which is the one condition that used to be invisible
+
+
+### v2.9 · A scan of my own instrument in the viewing page (2026-11-23)
+
+- The viewing page gained a cube button that opens a WebGL viewer of a 3D Gaussian scan of my own Pipa, rebuilt from 115 photographs. The model was cut out of a larger scan of the room, leaving the instrument alone, with the hanging rope trimmed away
+- The viewer ships as one self-contained HTML file with the model embedded, so it runs offline on the device with no server. It holds about 60 fps on a real iPhone and iPad
+- Getting it into WKWebView took a few fixes. The page loads from a string instead of a file URL to avoid the sandbox error, resource lookup accepts both group and folder-reference layouts, and the web gestures no longer swallow touches, so dragging rotates the instrument. The overlay layers let taps through to the canvas
+- The app now declares all four interface orientations
+
+### v2.10 · Eleven parts, and a walk from front to back (2026-11-25)
+
+- The hand-written viewer gave way to PlayCanvas's annotated viewer. All eleven part notes from the viewing page moved onto the scan: seven on the front, three on the back and one on the side, each keeping its Chinese and English text
+- A scan has no real depth, so back and side hotspots used to show through on the front and pile up on one another. Hotspots are now filtered by face, so only the seven front parts appear until the instrument is turned, and a vertical bar on the right lists the parts by face
+- The opening view starts at the front and the automatic turn runs front, side, then back. Clicking a part now aims the camera at that part itself and moves in, so the bridge block, the back board and the head sit near the middle of the frame instead of disappearing behind their labels
+
+### v2.11 · Notes that stay off the instrument (2026-11-27)
+
+- Eight of the eleven parts now sit at half the camera distance, with a narrower field of view. The soundboard, the back board and the side keep the wider view, because those three are about a whole face of wood rather than a single part
+- Every note is pinned to its own side of the hotspot, left or right, above or below, each with its own gap, so the text falls on black background instead of across the grain. Giving all eleven the same placement was what herded them into one column beside the instrument
+- The note box is measured from the viewport width and stops short of the part list on the right, which it used to slide under on a phone. The first width is set the same frame the text changes, so the side is chosen against the size the box will actually have
+- The viewer opens on a three-quarter front with the instrument turning toward the viewer, rather than already facing away by the time the first frame appears
+
+### v2.12 · Both views fit their frames (2026-11-28)
+
+- The viewing page opens at 0.9 zoom, so the head no longer touches the top edge and the whole instrument sits inside the frame. The reset button returns to that same scale
+- The scan opens full screen rather than in a card. Its opening camera moves closer and centres on the instrument, so the scan fills about nine tenths of the height while the part list on the right stays clear
+
+### v2.13 · Two notes placed by hand (2026-11-28)
+
+- The head and phoenix-platform notes now have their own horizontal offset in addition to the side, vertical alignment and gap. Each box lands where it was asked to on the reference iPad frame instead of sitting a fixed distance from its hotspot
+- The offset is applied after the side is chosen and before the viewport clamp, so the box still stays inside a phone screen and clear of the part list
 
 ## Known Limitations / To Be Improved
 
@@ -651,7 +682,7 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 在 4 种屏幕尺寸 × 21 组角度 × 3 组视图变换下验证 32256 次命中全中,3D 往返误差为 0;沿用旧二维查表在模型被拖动时准确率跌到 7%,正是这次升维的动机
 - 新增 `App/Pipa3DBoardView.swift`,接口与照片面板完全一致:可旋转(偏航 ±20°、俯仰 ±14°)、可双指缩放(0.85×–1.6×),保留琴弦/品动画、音名标注与朱砂命中点。真实乐器照片以水平分带仿射近似贴到三维琴面——正面精确,倾斜时残差小于 1 pt
 - `AudioEngine` 真机健壮性:音频内核改为可选;`ensureStarted()` 返回 Bool 并写入 `startupError`;六个发声入口在会话启动失败时改为保护而非强制解包、首拨即崩。音频随界面出现预启动,失败时顶部显示红色提示
-- `Info.plist` 增加 `UIRequiresFullScreen` 并删除古董 `armv7` 能力,消除 iPad 多任务的方向警告
+- `Info.plist` 处理了 iPad 多任务的方向警告并删除古董 `armv7` 能力;当前构建声明全部四个方向,不再设置 `UIRequiresFullScreen`
 - 新增 `Scripts/`:`verify-3d-app-geometry.swift`(工程内几何回归)、`verify-3d-geometry.swift`、`export_fret_anchors.py`(语义 3DGS 的 32 品锚点导出,用于交互研究)
 
 ### v2.2 · 用自己的录音拟合乐器（2026-11-16）
@@ -698,6 +729,37 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 两处改动。Debug 配置现在和 Release 一样优化编译,四弦齐鸣从占单核 384% 降到 5%;声部在分音与残余层衰减到 -120 dBFS 以下后自行释放,响完的弦不再占用渲染线程,直到下一次被拨响
 - 音色没有变:39 项校验照旧全过,基准采样点仍在 1.2e-9 内,而释放门槛落在扬声器自身底噪之下
 - 控制台探针也收起来了。剩下的日志只在"有声部在响却一个样本都没输出"时才打印,而这正是过去唯一看不见的那种状态
+
+
+### v2.9 · 把真琴的扫描放进观琴页（2026-11-23）
+
+- 观琴页多了一个立方体按钮,点开是一个 WebGL 查看器,里面是从 115 张照片重建的自己那把 Pipa 的三维高斯扫描。模型从整院子的扫描里切出来,只留下琴本身,吊绳残留也修掉了
+- 查看器是一个自包含的 HTML 文件,模型内嵌其中,真机上离线就能跑,不依赖服务器,iPhone 与 iPad 上约 60 fps
+- 让它进 WKWebView 要处理几处细节:页面改成从字符串加载而不是文件 URL,绕开沙箱报错;资源查找同时兼容 group 与 folder reference 两种导入方式;网页手势不再吞掉触摸,拖动能转动琴身;浮层让点击穿透到画布
+- App 现在声明全部四个方向
+
+### v2.10 · 十一个部位与一遍从正到背的观琴（2026-11-25）
+
+- 手写查看器换成 PlayCanvas 的标注查看器。观琴页原有的 11 条部位讲解全部搬到扫描模型上:正面 7 处、背面 3 处、侧面 1 处,中英文案原样保留
+- 扫描没有真实深度,过去背面的热点会透到正面、几个标签叠在一起。现在热点按面过滤,正面只出现 7 个,转到背面或侧面才显示对应的;右侧竖排导航按面列出各部位
+- 初始视角从正面起步,自动转动依次经过正面、侧面、背面。点某个部位时,相机对准这个部位本身并拉近,覆手木块、背板与琴头都落在画面中央,不再只剩一个文字框
+
+### v2.11 · 讲解文字不压在琴上（2026-11-27）
+
+- 十一个部位里有八个把镜头距离减半,视角也收窄。面板、背板、琴腹保持原来的距离,这三处看的是一整块木面,不是某一个小部件
+- 每条讲解单独定它贴在热点的哪一侧、落在上方还是下方、离多远,文字因此落在琴身外的黑底上,不横跨木纹。十一个都用同一种摆法,正是它们全被挤到琴边一列的原因
+- 文字框的宽度按屏幕宽度量,右边界停在竖排导航之前——窄屏上它原本会滑到导航底下。宽度和文字在同一帧内换好再量尺寸,判断"这一侧放不放得下"用的才是框的真实宽度
+- 开场停在四分之三侧面的正面,琴身朝观者转过来,不是第一帧就已经转过去的样子
+
+### v2.12 · 两个画面都装得下（2026-11-28）
+
+- 观琴页默认缩到 0.9 倍,琴头不再顶着上边缘,整把琴都落在画面里;复位按钮也回到这个比例
+- 三维扫描从卡片改成全屏显示,开场镜头拉近并把中心对准琴身,扫描约占画面高度的九成,右侧部位导航仍留得下
+
+### v2.13 · 两条讲解单独定位（2026-11-28）
+
+- 琴头与凤凰台的讲解框在侧别、上下、间距之外,还可以单独给一个水平偏移,框会落在指定位置上,不再只能贴着热点固定距离
+- 偏移在选定侧别之后、视口夹取之前生效,手机上仍完整留在屏内,也不会滑到右侧导航底下
 
 ## 已知限制 / 待改进
 

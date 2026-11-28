@@ -33,6 +33,8 @@
 		B3E1000200000000000000D9 /* s3-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D8 /* s3-residual.f32 */; };
 		B3E1000200000000000000DB /* s4-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DA /* s4-residual.f32 */; };
 		B3E1000200000000000000DD /* provenance.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DC /* provenance.json */; };
+		C7A100010000000000000002 /* PipaSplatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000001 /* PipaSplatView.swift */; };
+		C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000003 /* pipa_splat_viewer.html */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -64,6 +66,8 @@
 		B3E1000200000000000000D8 /* s3-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s3-residual.f32; sourceTree = "<group>"; };
 		B3E1000200000000000000DA /* s4-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s4-residual.f32; sourceTree = "<group>"; };
 		B3E1000200000000000000DC /* provenance.json */ = {isa = PBXFileReference; lastKnownFileType = file; path = provenance.json; sourceTree = "<group>"; };
+		C7A100010000000000000001 /* PipaSplatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSplatView.swift; sourceTree = "<group>"; };
+		C7A100010000000000000003 /* pipa_splat_viewer.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = pipa_splat_viewer.html; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -89,6 +93,8 @@
 				B3D0000100000000000000A3 /* Pipa3DBoardView.swift */,
 				B3D0000200000000000000B1 /* Pipa3DBrowseView.swift */,
 				B3D0000200000000000000B3 /* PipaPartAnnotations.swift */,
+				C7A100010000000000000001 /* PipaSplatView.swift */,
+				C7A100010000000000000005 /* SplatResources */,
 				DB164EA7642945D693A8CDC4 /* Info.plist */,
 			);
 			path = App;
@@ -157,6 +163,14 @@
 			path = KitResources;
 			sourceTree = "<group>";
 		};
+		C7A100010000000000000005 /* SplatResources */ = {
+			isa = PBXGroup;
+			children = (
+				C7A100010000000000000003 /* pipa_splat_viewer.html */,
+			);
+			path = SplatResources;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -222,6 +236,7 @@
 				B3E1000200000000000000D9 /* s3-residual.f32 in Resources */,
 				B3E1000200000000000000DB /* s4-residual.f32 in Resources */,
 				B3E1000200000000000000DD /* provenance.json in Resources */,
+				C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +266,7 @@
 				B3E1000100000000000000C4 /* PipaKitVoice.swift in Sources */,
 				B3E1000100000000000000C6 /* PipaKitSynth.swift in Sources */,
 				B3E1000100000000000000C8 /* PipaSoundEngine.swift in Sources */,
+				C7A100010000000000000002 /* PipaSplatView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
