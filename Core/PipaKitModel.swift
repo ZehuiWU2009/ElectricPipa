@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/18.
+
 import Foundation
 
 /// The measured modal model behind the four open strings.

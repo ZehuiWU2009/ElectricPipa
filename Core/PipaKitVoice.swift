@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/18.
+
 import Foundation
 
 /// One sounding note of the measured model: every partial of one string, with

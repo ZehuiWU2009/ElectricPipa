@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 import SwiftUI
 
 /// 观琴页：三维琴面在这里只作视觉资产。
@@ -22,6 +24,9 @@ private struct BrowseDragState {
 
 private let browseYawLimit: Double = .pi
 private let browseDragSensitivity: Double = 0.0045
+/// 初始画面把琴整体下移一点，给顶部标题留出空隙；同时仍落在 0.9 缩放留出的
+/// 上下余量内，琴尾不会被屏幕边缘裁掉。绘图、热点与触摸判定共用同一相机。
+private let browseHeaderClearance: Double = 0.045
 
 struct Pipa3DBrowseView: View {
     let onEnterPlay: () -> Void
@@ -63,7 +68,8 @@ struct Pipa3DBrowseView: View {
             let livePitch = clampAngle(pitch - Double(drag.translation.height) * browseDragSensitivity,
                                        limit: Pipa3DCamera.maxPitch)
             let camera = Pipa3DGeometry.camera(for: rect, yaw: liveYaw,
-                                               pitch: livePitch, zoom: zoom)
+                                               pitch: livePitch, zoom: zoom,
+                                               panY: Double(geo.size.height) * browseHeaderClearance)
             let face = PipaViewFace.fromYaw(liveYaw)
 
             ZStack {

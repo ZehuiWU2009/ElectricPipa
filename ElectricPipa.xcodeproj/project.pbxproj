@@ -35,6 +35,7 @@
 		B3E1000200000000000000DD /* provenance.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DC /* provenance.json */; };
 		C7A100010000000000000002 /* PipaSplatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000001 /* PipaSplatView.swift */; };
 		C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000003 /* pipa_splat_viewer.html */; };
+		C7A100010000000000000007 /* pipa_yu.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000006 /* pipa_yu.m4a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -68,6 +69,7 @@
 		B3E1000200000000000000DC /* provenance.json */ = {isa = PBXFileReference; lastKnownFileType = file; path = provenance.json; sourceTree = "<group>"; };
 		C7A100010000000000000001 /* PipaSplatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSplatView.swift; sourceTree = "<group>"; };
 		C7A100010000000000000003 /* pipa_splat_viewer.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = pipa_splat_viewer.html; sourceTree = "<group>"; };
+		C7A100010000000000000006 /* pipa_yu.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; path = pipa_yu.m4a; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -167,6 +169,7 @@
 			isa = PBXGroup;
 			children = (
 				C7A100010000000000000003 /* pipa_splat_viewer.html */,
+				C7A100010000000000000006 /* pipa_yu.m4a */,
 			);
 			path = SplatResources;
 			sourceTree = "<group>";
@@ -237,6 +240,7 @@
 				B3E1000200000000000000DB /* s4-residual.f32 in Resources */,
 				B3E1000200000000000000DD /* provenance.json in Resources */,
 				C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */,
+				C7A100010000000000000007 /* pipa_yu.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/13.
+
 /// Regression test for the geometry that ships in the app.
 ///
 /// Unlike Scripts/verify-3d-geometry.swift, which carries its own copy of the

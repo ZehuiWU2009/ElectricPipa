@@ -1,4 +1,4 @@
-> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.13 below; older descriptions document previous versions.
+> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.16 below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
 
@@ -376,6 +376,23 @@ Each round below was driven by something the previous round could not do. The fi
 - The head and phoenix-platform notes now have their own horizontal offset in addition to the side, vertical alignment and gap. Each box lands where it was asked to on the reference iPad frame instead of sitting a fixed distance from its hotspot
 - The offset is applied after the side is chosen and before the viewport clamp, so the box still stays inside a phone screen and clear of the part list
 
+### v2.14 · A clear close button and a note below its part (2026-11-30)
+
+- The head fret note now sits below its hotspot instead of across the neck, in the open space beside the instrument
+- The scan sheet drops its inline title, which used to sit on top of the head of the instrument. The close button becomes a white capsule with dark text so it reads against the dark scan
+
+### v2.15 · Notes sized for the phone (2026-11-30)
+
+- The close button stays hidden until the scan has actually rendered, then fades in as a low-contrast outline; it no longer flashes over an empty dark screen while the model loads
+- The head and fret notes are wider, so their text wraps into a few readable lines instead of a narrow column. The soundboard note moves below and to the right of its hotspot
+- The side a note opens on is now decided after its horizontal offset is applied, and the right edge follows where the part list actually sits. Notes above or below the list can use the full screen width without flipping across the instrument
+
+### v2.16 · A calmer scan page (2026-11-30)
+
+- The scan page can play background music once the model has finished rendering. A small note toggle sits beside the close control; the audio ships with the app bundle, not the repository
+- The close control used to wait out a fixed 15-second timer because the page never reported that rendering had finished. It now listens for the renderer's own loaded signal and appears about five seconds after the scan comes up, when the model is actually ready
+- The eleven hotspots are renumbered to follow the viewing route: 1-7 across the front, 8 for the body from the side, and 9-11 across the back. Each note is placed against the instrument's outline on a phone screen, with the head, frets, pegs and back panel sitting in the open space beside their part
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are now fitted from recordings of my own instrument, but only for the four open strings at one dynamic level. The high frets still use the general model rather than measured data. The first 30 ms of the attack now follow a fitted curve, but stopped notes and high frets still inherit the open-string shape
@@ -394,7 +411,7 @@ Source code of a personal project; discussion and learning welcome.
 
 # 电子琵琶 · Electric Pipa
 
-> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.13;更早的描述对应旧版本。
+> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.16;更早的描述对应旧版本。
 
 一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。所有声音都在手机本地实时算出来,不播放采样库里的音频。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,用梯度下降对真实乐器的录音端到端拟合参数。
 
@@ -762,6 +779,23 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 
 - 琴头与凤凰台的讲解框在侧别、上下、间距之外,还可以单独给一个水平偏移,框会落在指定位置上,不再只能贴着热点固定距离
 - 偏移在选定侧别之后、视口夹取之前生效,手机上仍完整留在屏内,也不会滑到右侧导航底下
+
+### v2.14 · 关闭按钮清楚、讲解落在部位下方（2026-11-30）
+
+- 「相」的讲解框改到热点下方,落在琴颈旁的空处,不再横压琴颈
+- 扫描页去掉顶部标题,不再压住琴头;「完成」改成白底深字的胶囊按钮,在深色扫描上清楚可读
+
+### v2.15 · 手机上的文字框尺寸（2026-11-30）
+
+- 「完成」按钮等模型真正渲染出来才淡入,样式压成低对比的描边小字,加载期间不再抢眼
+- 琴头与「相」的讲解框加宽,文字从窄列变成几行好读的文字;面板讲解移到热点右下方
+- 文字框判侧改为先算水平偏移再看放不放得下,右边界跟着部位列表的实际位置走;列表上下的框可以用满屏宽,不再被误翻到琴的另一边
+
+### v2.16 · 更安静的扫描页（2026-11-30）
+
+- 扫描页在模型渲染完成后可以放背景音乐,关闭按钮旁多了一个音符开关。音频随 App 资源一起分发,不进公开仓库
+- 「完成」按钮原来固定等 15 秒才出现,因为页面始终没报告渲染完成。现在改听渲染器自己的完成信号,模型出来约五秒后按钮就出现,不再空等
+- 十一个热点按观琴顺序重新编号:正面 1 至 7,侧面琴腹 8,背面 9 至 11。手机上的讲解框按琴身轮廓逐个摆位,琴头、品、弦轴、背板都落在部位旁边的空处
 
 ## 已知限制 / 待改进
 

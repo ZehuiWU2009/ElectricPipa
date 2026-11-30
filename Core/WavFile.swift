@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/10/17.
+
 import Foundation
 
 /// Reading and writing WAV files. The 24-bit output is ready for any downstream

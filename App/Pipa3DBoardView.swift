@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/13.
+
 import SwiftUI
 
 /// A rotatable, procedural 3D board with exactly the same interface as

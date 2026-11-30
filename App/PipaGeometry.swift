@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/10/20.
+
 import SwiftUI
 
 /// Coordinates measured on the 506 × 1557 transparent instrument asset.

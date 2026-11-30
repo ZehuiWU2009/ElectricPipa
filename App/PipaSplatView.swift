@@ -1,5 +1,50 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/23.
+
 import SwiftUI
 import WebKit
+import AVFoundation
+
+/// 3DGS 观琴页的背景音乐。独立的 AVAudioPlayer，和演奏页的 AudioEngine 共用
+/// 同一个 AVAudioSession（都用 .playback + .mixWithOthers），互不打断。
+/// 音频文件随 App bundle 分发，不进公开仓库。
+@MainActor
+final class SplatBGMPlayer: ObservableObject {
+    @Published private(set) var isPlaying = false
+    private var player: AVAudioPlayer?
+
+    func start() {
+        guard player == nil else { resume(); return }
+        guard let url = Bundle.main.url(forResource: "pipa_yu", withExtension: "m4a",
+                                        subdirectory: "SplatResources")
+                ?? Bundle.main.url(forResource: "pipa_yu", withExtension: "m4a") else {
+            print("[ElectricPipa] 找不到背景音乐 pipa_yu.m4a")
+            return
+        }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, options: [.mixWithOthers])
+        try? session.setActive(true)
+        do {
+            let p = try AVAudioPlayer(contentsOf: url)
+            p.numberOfLoops = -1
+            p.volume = 0.55
+            p.prepareToPlay()
+            self.player = p
+            p.play()
+            isPlaying = true
+        } catch {
+            print("[ElectricPipa] 背景音乐播放失败：\(error)")
+        }
+    }
+
+    func pause() { player?.pause(); isPlaying = false }
+    func resume() {
+        guard let p = player, !p.isPlaying else { return }
+        p.play()
+        isPlaying = true
+    }
+    func toggle() { isPlaying ? pause() : resume() }
+    func stop() { player?.stop(); player = nil; isPlaying = false }
+}
 
 /// 真机上的 3DGS 观琴页。
 ///
@@ -11,9 +56,10 @@ import WebKit
 struct PipaSplatView: UIViewRepresentable {
     @Binding var isBusy: Bool
     @Binding var errorMessage: String?
+    @Binding var isReady: Bool
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(isBusy: $isBusy, errorMessage: $errorMessage)
+        Coordinator(isBusy: $isBusy, errorMessage: $errorMessage, isReady: $isReady)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -50,6 +96,7 @@ struct PipaSplatView: UIViewRepresentable {
         guard let url else {
             errorMessage = "找不到 pipa_splat_viewer.html 资源"
             isBusy = false
+            isReady = true
             return
         }
         do {
@@ -72,23 +119,53 @@ struct PipaSplatView: UIViewRepresentable {
         weak var web: WKWebView?
         private var isBusy: Binding<Bool>
         private var errorMessage: Binding<String?>
+        private var isReady: Binding<Bool>
+        // 每次重新加载作废上一次的轮询，避免旧页面把新页面的按钮提前点亮。
+        private var pollGeneration = 0
 
-        init(isBusy: Binding<Bool>, errorMessage: Binding<String?>) {
+        init(isBusy: Binding<Bool>, errorMessage: Binding<String?>, isReady: Binding<Bool>) {
             self.isBusy = isBusy
             self.errorMessage = errorMessage
+            self.isReady = isReady
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             isBusy.wrappedValue = true
+            isReady.wrappedValue = false
             errorMessage.wrappedValue = nil
+            pollGeneration += 1
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             isBusy.wrappedValue = false
+            // HTML 加载完成不等于 splat 已经画出来。等到 viewer 自己报告 loaded，
+            // 再把关闭按钮放出来。50ms 一问，渲染一完成就出现；30s 上限只兜底。
+            pollReady(generation: pollGeneration, attemptsLeft: 600)
+        }
+
+        private func pollReady(generation: Int, attemptsLeft: Int) {
+            guard generation == pollGeneration else { return }
+            if attemptsLeft <= 0 {
+                // 轮询超时也把按钮放出来，别把用户困在页面里。
+                isReady.wrappedValue = true
+                return
+            }
+            web?.evaluateJavaScript("!!(window.__pipaState && window.__pipaState().loaded)") { result, _ in
+                Task { @MainActor in
+                    guard generation == self.pollGeneration else { return }
+                    if (result as? Bool) == true {
+                        self.isReady.wrappedValue = true
+                    } else {
+                        try? await Task.sleep(nanoseconds: 50_000_000)
+                        self.pollReady(generation: generation, attemptsLeft: attemptsLeft - 1)
+                    }
+                }
+            }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             isBusy.wrappedValue = false
+            isReady.wrappedValue = true
             errorMessage.wrappedValue = error.localizedDescription
         }
 
@@ -96,6 +173,7 @@ struct PipaSplatView: UIViewRepresentable {
                      didFailProvisionalNavigation navigation: WKNavigation!,
                      withError error: Error) {
             isBusy.wrappedValue = false
+            isReady.wrappedValue = true
             errorMessage.wrappedValue = error.localizedDescription
         }
     }
@@ -104,14 +182,16 @@ struct PipaSplatView: UIViewRepresentable {
 /// 包一层中文标题、关闭按钮和加载提示，直接盖在观琴页上。
 struct PipaSplatSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var bgm = SplatBGMPlayer()
     @State private var isBusy = true
+    @State private var isReady = false
     @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                PipaSplatView(isBusy: $isBusy, errorMessage: $errorMessage)
+                PipaSplatView(isBusy: $isBusy, errorMessage: $errorMessage, isReady: $isReady)
                     .ignoresSafeArea()
 
                 if isBusy {
@@ -135,14 +215,54 @@ struct PipaSplatSheet: View {
                     .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
                     .allowsHitTesting(false)
                 }
-            }
-            .navigationTitle("Pipa · 3D 扫描")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
+                // 背景音乐开关：模型和「完成」按钮一起出现，和它同一套低对比样式。
+                // 放左下角，避开右侧竖排导航和热点文字框。
+                // 音乐必须等这里才启动：渲染过程本身很吃资源，边渲染边放会明显卡顿。
+                if isReady {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Button { bgm.toggle() } label: {
+                                Image(systemName: bgm.isPlaying ? "music.note" : "music.note.slash")
+                                    .font(.system(size: 13, weight: .regular))
+                                    .foregroundStyle(.white.opacity(0.62))
+                                    .frame(width: 30, height: 30)
+                                    .background(.black.opacity(0.28), in: Capsule())
+                                    .overlay {
+                                        Capsule().stroke(.white.opacity(0.16), lineWidth: 0.5)
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(bgm.isPlaying ? "关闭背景音乐" : "播放背景音乐")
+                            Spacer()
+                        }
+                        .padding(.leading, 12)
+                        .padding(.bottom, 10)
+                    }
+                    .onAppear { bgm.start() }
                 }
             }
+            .onDisappear { bgm.stop() }
+            // 标题拿掉：黑底上的浅色字压在琴头上，直接盖住琴身最上面一段。
+            // 关闭按钮等模型画出来再淡入，加载期间不抢眼；样式压成低对比的描边小字。
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if isReady {
+                        Button("完成") { dismiss() }
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(.white.opacity(0.62))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.black.opacity(0.28), in: Capsule())
+                            .overlay {
+                                Capsule().stroke(.white.opacity(0.16), lineWidth: 0.5)
+                            }
+                            .buttonStyle(.plain)
+                            .transition(.opacity)
+                    }
+                }
+            }
+            .animation(.easeIn(duration: 0.5), value: isReady)
         }
     }
 }

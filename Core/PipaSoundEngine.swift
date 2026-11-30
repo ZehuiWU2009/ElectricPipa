@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/11/18.
+
 import Foundation
 
 /// One stereo frame. The app is a stereo instrument: the measured model carries

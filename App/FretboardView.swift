@@ -1,3 +1,5 @@
+// Created by Zehui Wu (吴泽荟) on 2026/10/20.
+
 import SwiftUI
 
 /// Live vibration of one string, owned by the parent and shared here.
