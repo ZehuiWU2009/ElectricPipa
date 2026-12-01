@@ -1,4 +1,4 @@
-> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.16 below; older descriptions document previous versions.
+> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.17 below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
 
@@ -393,6 +393,15 @@ Each round below was driven by something the previous round could not do. The fi
 - The close control used to wait out a fixed 15-second timer because the page never reported that rendering had finished. It now listens for the renderer's own loaded signal and appears about five seconds after the scan comes up, when the model is actually ready
 - The eleven hotspots are renumbered to follow the viewing route: 1-7 across the front, 8 for the body from the side, and 9-11 across the back. Each note is placed against the instrument's outline on a phone screen, with the head, frets, pegs and back panel sitting in the open space beside their part
 
+### v2.17 · Paying the first-anchor cost before it is asked for (2026-12-01)
+
+- The scan page stuttered once and only on the first hotspot, and the background music broke up with it. Clicking the hotspots in the opposite order moved the stutter to whichever one came first, so it belonged to the first click rather than to a particular part
+- It was three costs that only happen once per page load: the near-detail LOD layer decoded and uploaded to the GPU, the first annotation's Chinese text laid out for the first time, and the animation track handing the camera over to the orbit controller. Measured on a warm cache the LOD upload dominates, at four to six times the steady-state frame
+- The engine counts down to releasing an LOD file in frames, keeping it 100 frames after it stops being used, so a warm-up that walks away and waits undoes itself. The parked page suspends the frame loop, and with no frames the count never advances, so the near detail stays resident
+- The page warms up behind a black loading cover: it flies to the first hotspot, holds while the detail settles, returns to the overview, then reports ready. The cover stays opaque for the whole of it, so the walk is never on screen
+- The app now loads the page at launch behind the main interface and suspends its frame loop once it is ready. Opening the scan page hands over a page that is already warm, so the first hotspot no longer pays for a first time that has already happened
+- Music no longer ducks per flight: it plays through, since the move itself is no longer the expensive part
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are now fitted from recordings of my own instrument, but only for the four open strings at one dynamic level. The high frets still use the general model rather than measured data. The first 30 ms of the attack now follow a fitted curve, but stopped notes and high frets still inherit the open-string shape
@@ -411,7 +420,7 @@ Source code of a personal project; discussion and learning welcome.
 
 # 电子琵琶 · Electric Pipa
 
-> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.16;更早的描述对应旧版本。
+> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.17;更早的描述对应旧版本。
 
 一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。所有声音都在手机本地实时算出来,不播放采样库里的音频。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,用梯度下降对真实乐器的录音端到端拟合参数。
 
@@ -796,6 +805,15 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 扫描页在模型渲染完成后可以放背景音乐,关闭按钮旁多了一个音符开关。音频随 App 资源一起分发,不进公开仓库
 - 「完成」按钮原来固定等 15 秒才出现,因为页面始终没报告渲染完成。现在改听渲染器自己的完成信号,模型出来约五秒后按钮就出现,不再空等
 - 十一个热点按观琴顺序重新编号:正面 1 至 7,侧面琴腹 8,背面 9 至 11。手机上的讲解框按琴身轮廓逐个摆位,琴头、品、弦轴、背板都落在部位旁边的空处
+
+### v2.17 · 把第一个锚点的开销提前付掉（2026-12-01）
+
+- 扫描页只在第一次点锚点时顿一下,背景音乐跟着断。把点击顺序倒过来,顿挫就跑到另一个锚点上,说明它属于「第一次点击」而不是某一个部位
+- 那是三笔每次加载只发生一次的成本:近景那层 LOD 解码并上传显存、首个讲解框的中文首次排版、动画轨把相机交给轨道控制器。热缓存下实测以 LOD 上传为主,是稳定帧的四到六倍
+- 引擎是按帧给 LOD 文件倒计时的,引用归零后再保留 100 帧才释放,所以飞过去再等一会儿的预热会自己失效。停在后台的页面把帧循环挂起了,不出帧就不倒计时,近景数据会一直留在显存里
+- 页面在黑色加载遮罩后面预热:先飞到第一个热点、停住等细节落稳、再飞回全景,然后才报就绪。整段遮罩保持不透明,用户看不到相机在动
+- App 启动时就在主界面背后把页面加载好,就绪后挂起帧循环。点进观琴页拿到的是一个已经热好的页面,第一个锚点不再为「第一次」付账
+- 不再每次飞行都暂停音乐:既然飞本身不再是开销,音乐就一路放下去
 
 ## 已知限制 / 待改进
 
