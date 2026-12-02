@@ -116966,89 +116966,15 @@ export { createViewer };
             // the viewer builds its own subtree (canvas, ui, icons) inside the container; the
             // standalone document's container is the page itself
             window.__pipaReady = false;
-(function () {
-    function markReady() {
-        if (window.__pipaReady === true) return;
-        window.__pipaReady = true;
-        window.__pipaReadyAt = performance.now();
-    }
-    window.__pipaWarmUp = function (h) {
-        if (window.__pipaWarmStarted) return;
-        window.__pipaWarmStarted = true;
-        window.__pipaWarm = true;
-        var settled = false;
-        function finish() {
-            if (settled) return;
-            settled = true;
-            window.__pipaWarm = false;
-            try { h.selectAnnotation(null); } catch (e) {}
-            // 暖机把相机切到了 orbit。初始的自转是引擎在"没有动画轨"时自动生成的
-            // 旋转轨道，cameraMode 一旦离开 anim 就再也回不去，琵琶会静止。
-            // 这里切回 anim 并从 0 开始播，转场会把当前位姿平滑接到轨道起点。
-            try { h.seek(0); } catch (e) {}
-            markReady();
-        }
-        // 暖机用自然时长：0.45s 的加速转场太快，近景数据还没落稳就飞走了，
-        // 点锚点时还要重新解码一次，卡顿只是从飞行中段挪到点击瞬间。
-        try { h.selectAnnotation(0); } catch (e) { finish(); return; }
-        setTimeout(function () {
-            try { h.resetCamera(); } catch (e) { finish(); return; }
-            setTimeout(function () {
-                try { h.app.renderNextFrame = true; } catch (e) {}
-                setTimeout(function () {
-                    try { h.app.renderNextFrame = true; } catch (e) {}
-                    setTimeout(finish, 250);
-                }, 150);
-            }, 1200);
-        }, 1300);
-        // 兜底：暖机不能把用户困在加载页
-        setTimeout(finish, 6000);
-    };
-    createViewer({ container: document.body, settings, ...options }).then(function (h) {
-        window.__pipaHandle = h;
-        // 冻结 / 解冻渲染。页面预加载完就挂在后台不给人看，但自转轨道会让引擎
-        // 每帧都请求重画——首页停留期间等于一直有把琴在全屏渲染。这里直接掐掉
-        // 引擎的帧循环；解冻时重新起环并补一帧，位姿和动画进度都原样接上。
-        //
-        // 冻结顺带解决了另一个问题：引擎释放 LOD 文件是按帧倒计时的（引用归零后
-        // 保留 100 帧），停帧就等于暂停倒计时，预热进显存的近景数据会一直留着，
-        // 不会因为用户在首页待久了而失效。
-        window.__pipaFreeze = function (on) {
-            try {
-                if (on) {
-                    if (h.app.frameRequestId != null) {
-                        cancelAnimationFrame(h.app.frameRequestId);
-                        h.app.frameRequestId = null;
-                    }
-                    window.__pipaFrozen = true;
-                } else {
-                    if (window.__pipaFrozen) {
-                        window.__pipaFrozen = false;
-                        h.app.renderNextFrame = true;
-                        h.app.requestAnimationFrame();
-                    }
-                }
-            } catch (e) {}
-        };
-        // 复位到首次进入的样子。原生每次打开 3D 页都会调一次：上次停在某个锚点
-        // 的特写上，再进来还保持那样，看着像是卡住了。这里清掉选中态、让相机
-        // 回到自转轨道的起点，自转从头开始。
-        window.__pipaResetToStart = function () {
-            try {
-                h.state.selectedAnnotation = null;
-                h.seek(0);
-            } catch (e) {}
-            try {
-                // 导航栏的高亮和朝向筛选是注入脚本自己管的，一并清回初始状态。
-                if (window.__pipaNavReset) window.__pipaNavReset();
-            } catch (e) {}
-        };
-        if (h.state.loaded) window.__pipaWarmUp(h);
-        else h.events.on('loaded:changed', function (v) {
-            if (v) window.__pipaWarmUp(h);
-        });
-    }).catch(function () { markReady(); });
-})();
+            createViewer({ container: document.body, settings, ...options }).then(function (h) {
+                window.__pipaHandle = h;
+                window.__pipaReady = !!h.state.loaded;
+                if (window.__pipaReady) window.__pipaReadyAt = performance.now();
+                h.events.on('loaded:changed', function (v) {
+                    window.__pipaReady = !!v;
+                    if (v) window.__pipaReadyAt = performance.now();
+                });
+            }).catch(function () { window.__pipaReady = true; });
         </script>
     <script>
 (function(){
@@ -117095,28 +117021,6 @@ export { createViewer };
     bs.forEach(function(x){x.classList.remove('on')});
     apply();
   };
-  // 切第一个锚点时是否暂停背景音乐。
-  // 现在的做法是加载期预热（见 4b），近景 LOD 已经提前进显存，第一个锚点不再
-  // 有那次一次性阻塞，飞行本身不再打断音频，所以默认关闭——音乐全程连续。
-  // 若某台设备上仍出现音乐卡顿，把这个开关改回 true 即可恢复（只对第一次生效）。
-  var PIPA_BGM_DUCK_ON_FIRST_ANCHOR = false;
-  var flyBgmTimer = null;
-  var flyBgmUsed = false;
-  function flyBgm(){
-    try { window.webkit.messageHandlers.pipaFly.postMessage('pause'); } catch(e) {}
-    clearTimeout(flyBgmTimer);
-    flyBgmTimer = setTimeout(function(){
-      try { window.webkit.messageHandlers.pipaFly.postMessage('resume'); } catch(e) {}
-    }, 1700);
-  }
-  document.addEventListener('click', function(e){
-    if (!PIPA_BGM_DUCK_ON_FIRST_ANCHOR) return;
-    if (flyBgmUsed) return;
-    if (e.target && e.target.closest && e.target.closest('.sse-annotation-hotspot')) {
-      flyBgmUsed = true;
-      flyBgm();
-    }
-  }, true);
   // 验证接口：createViewer 是异步的，handle 要等 Promise resolve；
   // 渲染完成信号统一读 __pipaReady，别读 Promise 上的 state。
   window.__pipaState=function(){return {yaw:yaw,cur:cur,
@@ -117125,5 +117029,26 @@ export { createViewer };
     readyAt:window.__pipaReadyAt || null};};
 })();
 </script>
-</body>
+<script>
+(function () {
+    function bind() {
+        var h = window.__pipaHandle;
+        if (!h) return false;
+        window.__pipaResetToStart = function () {
+            try {
+                h.state.selectedAnnotation = null;
+                h.seek(0);
+            } catch (e) {}
+            try {
+                // 导航栏的高亮和朝向筛选是注入脚本自己管的，一并清回初始状态。
+                if (window.__pipaNavReset) window.__pipaNavReset();
+            } catch (e) {}
+        };
+        return true;
+    }
+    if (!bind()) {
+        var t = setInterval(function () { if (bind()) clearInterval(t); }, 100);
+    }
+})();
+</script></body>
 </html>
