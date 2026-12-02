@@ -117030,6 +117030,19 @@ export { createViewer };
                 }
             } catch (e) {}
         };
+        // 复位到首次进入的样子。原生每次打开 3D 页都会调一次：上次停在某个锚点
+        // 的特写上，再进来还保持那样，看着像是卡住了。这里清掉选中态、让相机
+        // 回到自转轨道的起点，自转从头开始。
+        window.__pipaResetToStart = function () {
+            try {
+                h.state.selectedAnnotation = null;
+                h.seek(0);
+            } catch (e) {}
+            try {
+                // 导航栏的高亮和朝向筛选是注入脚本自己管的，一并清回初始状态。
+                if (window.__pipaNavReset) window.__pipaNavReset();
+            } catch (e) {}
+        };
         if (h.state.loaded) window.__pipaWarmUp(h);
         else h.events.on('loaded:changed', function (v) {
             if (v) window.__pipaWarmUp(h);
@@ -117075,6 +117088,13 @@ export { createViewer };
       apply();
     }
   });});
+  // 复位：重新进入 3D 页时把导航高亮和朝向筛选清回初始状态，
+  // 否则上一次点过的那个按钮还留着红底，看着像是有选中。
+  window.__pipaNavReset = function(){
+    yaw=0; cur='front';
+    bs.forEach(function(x){x.classList.remove('on')});
+    apply();
+  };
   // 切第一个锚点时是否暂停背景音乐。
   // 现在的做法是加载期预热（见 4b），近景 LOD 已经提前进显存，第一个锚点不再
   // 有那次一次性阻塞，飞行本身不再打断音频，所以默认关闭——音乐全程连续。

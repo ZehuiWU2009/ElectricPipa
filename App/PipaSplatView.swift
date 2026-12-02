@@ -181,7 +181,14 @@ final class SplatPreloader: NSObject, ObservableObject {
         isDisplaying = true
         web.isUserInteractionEnabled = true
         freeze(false)
+        // 每次打开都回到首次进入的样子：清掉上次的锚点选中态，相机回到自转轨道
+        // 起点并从头转起。留在上次的特写上会让人以为页面卡住了。
+        resetToStart()
         return web
+    }
+
+    private func resetToStart() {
+        web?.evaluateJavaScript("window.__pipaResetToStart && window.__pipaResetToStart()")
     }
 
     /// 3D 页关掉时调用：停掉帧循环，页面留着等下次直接接管。

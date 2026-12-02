@@ -1,4 +1,4 @@
-> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.17 below; older descriptions document previous versions.
+> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.18 below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
 
@@ -402,6 +402,11 @@ Each round below was driven by something the previous round could not do. The fi
 - The app now loads the page at launch behind the main interface and suspends its frame loop once it is ready. Opening the scan page hands over a page that is already warm, so the first hotspot no longer pays for a first time that has already happened
 - Music no longer ducks per flight: it plays through, since the move itself is no longer the expensive part
 
+### v2.18 · The scan page always starts from the same place (2026-12-02)
+
+- Leaving the scan page after tapping a hotspot and coming back left the instrument frozen at that close-up, which read as a stuck page. Opening it now returns the camera to where it started and sets the slow rotation going again
+- The reset also clears the annotation that was selected: the note beside the instrument, the numbered part that was highlighted in the route on the right, and the filter that keeps only the hotspots of the side you were looking at
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are now fitted from recordings of my own instrument, but only for the four open strings at one dynamic level. The high frets still use the general model rather than measured data. The first 30 ms of the attack now follow a fitted curve, but stopped notes and high frets still inherit the open-string shape
@@ -420,7 +425,7 @@ Source code of a personal project; discussion and learning welcome.
 
 # 电子琵琶 · Electric Pipa
 
-> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.17;更早的描述对应旧版本。
+> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.18;更早的描述对应旧版本。
 
 一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。所有声音都在手机本地实时算出来,不播放采样库里的音频。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,用梯度下降对真实乐器的录音端到端拟合参数。
 
@@ -814,6 +819,11 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 页面在黑色加载遮罩后面预热:先飞到第一个热点、停住等细节落稳、再飞回全景,然后才报就绪。整段遮罩保持不透明,用户看不到相机在动
 - App 启动时就在主界面背后把页面加载好,就绪后挂起帧循环。点进观琴页拿到的是一个已经热好的页面,第一个锚点不再为「第一次」付账
 - 不再每次飞行都暂停音乐:既然飞本身不再是开销,音乐就一路放下去
+
+### v2.18 · 观琴页每次都从同一个起点开始（2026-12-02）
+
+- 点过锚点后退出观琴页,再进来时琵琶停在上次那个特写上,看着像页面卡住了。现在打开就回到最初的机位,自转重新开始
+- 复位一并清掉上次的选中:琴旁的讲解框、右侧路线里被标红的那个部位、以及只显示当前朝向那一组热点的筛选,都回到初始状态
 
 ## 已知限制 / 待改进
 
