@@ -86,7 +86,7 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 - Techniques modelled: single pluck with adjustable velocity and right-hand position, tremolo, strum in both directions, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends, and damping. The velocity is not only loudness: the brightness, the pluck point, the depth of the comb notch and the pitch of the note all follow it, because the recordings of my own instrument show that they do.
 - Pitch is defined in Hz, so the same note is correct at any sample rate; bends only recompute the delay and leave the timbre alone, so the tone does not jump while the pitch glides.
 - The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve. The check plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing
-- `PipaAudio/` carries seven 24-bit WAV pieces written by the renderer: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response.
+- The renderer writes seven 24-bit WAV pieces to `PipaAudio/` when it runs: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response. They are outputs of the run rather than files in the repository
 
 ### Contribution 6 · A second voice: the instrument as it was measured
 
@@ -211,7 +211,7 @@ ElectricPipa/
 ├── Recordings/               # Recording protocol, session notes and fitted parameters
 ├── Renderer/
 │   └── main.swift            # Offline renderer, tuning verification, demo WAV output
-├── PipaAudio/                # Seven generated WAV pieces
+├── PipaAudio/                # Written by the renderer when it runs
 └── ElectricPipa.xcodeproj    # Standard Xcode project, runs with Cmd+R
 ```
 
@@ -533,7 +533,7 @@ Source code of a personal project; discussion and learning welcome.
 - 建模的技法:单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音。力度不只管音量:亮度、拨弦位置、梳状零点的深度和音高都跟着它走,因为自己那把琴的录音就是这么表现的。
 - 音高以 Hz 定义,任何采样率下同一个音都准;滑音只重算延迟不动环路增益,音高过渡时音色不跳变。
 - 离线渲染器（`Renderer/main.swift`）做全音域校验:四空弦 ±0.2 音分、128 个音位解析法 0.00 音分、高音区自相关 ±0.5 音分,全部远在人耳可辨的约 ±5 音分之内。校验用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。
-- `PipaAudio/` 收录渲染器写出的 7 段 24-bit WAV:空弦、五声音阶、轮指、扫弦、推拉弦滑音、一段乐句、合成琴体脉冲响应。
+- 渲染器运行时会把 7 段 24-bit WAV 写到 `PipaAudio/`:空弦、五声音阶、轮指、扫弦、推拉弦滑音、一段乐句、合成琴体脉冲响应。它们是运行的产物,不是仓库里的文件
 
 ### 贡献 6 · 第二种声音:乐器按实测的样子发声
 
@@ -658,7 +658,7 @@ ElectricPipa/
 ├── Recordings/               # 采集协议、录音记录与拟合参数表
 ├── Renderer/
 │   └── main.swift            # 离线渲染器、音准校验、演示 WAV 输出
-├── PipaAudio/                # 已生成的 7 段 WAV
+├── PipaAudio/                # 渲染器运行时写出
 └── ElectricPipa.xcodeproj    # 标准 Xcode 工程,Cmd+R 即跑
 ```
 
