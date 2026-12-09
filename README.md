@@ -22,6 +22,8 @@ An earlier project of mine, PluckBuddy, helps a learner practise the Pipa, but i
 
 The recordings the model was fitted from are published as well, in [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings): 133 files, 27 minutes, two stages — a check on the recording conditions, and then a tone experiment covering the open strings at three levels of force, three stopped positions on each string, and the techniques. CC BY 4.0.
 
+The Pipa on the viewing page is not a mesh but a Gaussian splat, and the photographs it was reconstructed from are published in [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan): 215 turntable frames, the shooting plan written before they were taken, the reconstruction scripts, and the splat the app renders. CC BY 4.0.
+
 ## Technical Contributions of This Project
 
 ### Contribution 1 · A Karplus-Strong digital waveguide as the acoustic skeleton
@@ -466,6 +468,8 @@ Source code of a personal project; discussion and learning welcome.
 我之前做的一个项目 PluckBuddy 是琵琶陪练工具,但它有个前提:手里得有一把真琴。想把它分享给身边人时我发现,多数人根本不认识琵琶,家里也没有琴,于是这个 App 就用不上——门槛卡在「得先有一把琴」上。所以我决定在软件里造一把:打开手机就能听、能看、能弹,不需要自己有琵琶。
 
 模型所依据的录音也一并公开了,在 [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings):133 个文件、27 分钟,分两个阶段——先是试录检查,再是音色试验,涵盖空弦的三档力度、每根弦三个按弦位置,以及技法。CC BY 4.0。
+
+观琴页上那把琵琶不是网格而是一片高斯泼溅,重建它所用的照片公开在 [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan):215 张转台照片、拍摄前写下的拍摄计划、重建脚本,以及 App 渲染的那个泼溅。CC BY 4.0。
 
 ## 本项目的技术贡献
 
