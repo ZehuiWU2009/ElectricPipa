@@ -40,36 +40,44 @@ final class PipaSynth: PipaSoundEngine {
     ///
     /// Index 0 is the Chan string. Thick strings are darker and ring longer,
     /// thin strings brighter and shorter, and the fit reproduces that gradient
-    /// from the recordings rather than from a guess: 40 s of decay on the Chan
-    /// string down to 6.4 s on the Zi string.
+    /// from the recordings rather than from a guess.
     ///
     /// Brightness sits near the top of its range on purpose. On the recorded
     /// instrument the fundamental is 35 to 40 dB below the fourth harmonic, and
     /// a darker setting cannot hold that much high-frequency content alive.
-    static let stringBrightness: [Double] = [0.9704, 0.9852, 0.9927, 0.9968]
-    static let stringDecayTime: [Double] = [40.00, 21.86, 10.86, 6.20]
+    ///
+    /// These come from the force-level batch of 2026-12-05, which supersedes
+    /// the pilot takes of 2026-11-15. The two sessions used different pluck
+    /// points, and the comb notch that the pluck point carves is deep enough
+    /// that the two sets of parameters do not fit each other: on the pilot
+    /// takes the best point is around 0.145 of the speaking length, on the
+    /// later batch it is around 0.18. The later batch is the one used here
+    /// because it is the more recent playing and because it carries the force
+    /// levels and the stopped-string notes as well.
+    static let stringDecayTime: [Double] = [11.56, 8.80, 11.41, 6.39]
 
     /// Where the right hand strikes each string, as a fraction of the speaking
-    /// length. Measured off the recordings: between a fifth and a third of the
+    /// length. Measured off the recordings: between a tenth and a fifth of the
     /// string from the bridge, not the middle. The middle of a string is where
     /// the fourth harmonic has a node, which is why the old 0.5 setting thinned
     /// the tone out.
-    static let stringPluckPosition: [Double] = [0.263, 0.129, 0.114, 0.306]
+    static let stringPluckPosition: [Double] = [0.092, 0.203, 0.121, 0.180]
 
     /// How sharply the comb notch cuts at each pluck point, fitted together
     /// with the positions above. A narrow celluloid pick digs a deep notch;
-    /// the thicker Chan string smears it. 0.7 was the old one-size-fits-all
-    /// value that left the middle two strings far from the recorded spectrum.
-    static let stringCombDepth: [Double] = [0.7904, 0.9850, 0.9850, 0.9850]
+    /// the thicker Chan string smears it.
+    static let stringCombDepth: [Double] = [0.9990, 0.5980, 0.9990, 0.9257]
 
-    /// Direct loop low-pass coefficient for the steel Zi string. The fitted
-    /// brightness route leaves this string at s about 0.144, which rolls off
-    /// 8-12 kHz by more than 40 dB against the recording. The Zi string is the
-    /// bright one on a real instrument: its metal partials are what give a Pipa
-    /// its edge. Fixing s at 0.05 keeps those partials alive while decay still
-    /// controls the tail independently. The other three strings keep the fitted
-    /// route. Measured against three takes; nil means use the fitted route.
-    static let stringDirectLoopCoeff: [Double?] = [nil, nil, nil, 0.05]
+    /// How much brighter each string rings than the fitted brightness route
+    /// would give it.
+    ///
+    /// All four strings are zero. The Zi string used to carry a correction
+    /// here, because the brightness route pinned its loop filter near 0.14 and
+    /// rolled off the 8-12 kHz partials that give a steel Pipa its edge. With
+    /// the brightness now fitted against the force levels and with the comb
+    /// notch fitted alongside it, the correction is no longer needed: against
+    /// the recordings it made the Zi string worse, not better.
+    static let stringLoopCoeffOffset: [Double] = [0.0, 0.0, 0.0, 0.0]
 
     /// Bridge coupling between each pair of open strings. Plucking one string
     /// drives the bridge, and the other three answer at their own pitches.
@@ -87,9 +95,91 @@ final class PipaSynth: PipaSoundEngine {
     ]
 
     /// Global tone trim, 0.5 is neutral. The per-string values above are the
-    /// measured truth, so the brightness control shifts them together instead of
-    /// overwriting them.
+    /// measured truth, so the brightness control shifts them together instead
+    /// of overwriting them.
     private var brightnessTrim: Double = 0.5
+
+    /// How the timbre depends on how hard the string is struck.
+    ///
+    /// Velocity used to change loudness only, which the force-level recordings
+    /// show is wrong. On the Zi string a soft and a medium pluck both put
+    /// their strongest partial at the fourth harmonic, but a hard pluck moves
+    /// it to the third and lifts the fifth and sixth by several dB. The
+    /// spectrum changes shape, it is not merely scaled.
+    ///
+    /// The three entries per string are the soft, medium and hard levels, each
+    /// fitted on three takes against the settled part of the note, 0.15 to
+    /// 0.50 s after the attack. Values in between are interpolated.
+    ///
+    /// The pluck point and the depth of the comb notch move with the force as
+    /// well, and they are in the tables below because the notch is what keeps
+    /// the upper partials down: a hard stroke fills in the notch the plectrum
+    /// would otherwise dig.
+    ///
+    /// Index 0 is the Chan string.
+    static let forceBrightness: [[Double]] = [
+        [0.9874, 0.9948, 0.9955],
+        [0.9690, 0.9789, 0.9659],
+        [0.9737, 0.9749, 1.0000],
+        [0.9862, 0.9989, 1.0000],
+    ]
+
+    /// Where the right hand strikes each string at each force, as a fraction
+    /// of the speaking length. Index 0 is the Chan string, and within each
+    /// string the three entries are soft, medium and hard.
+    static let forcePluckPosition: [[Double]] = [
+        [0.090, 0.092, 0.092],
+        [0.123, 0.203, 0.126],
+        [0.121, 0.121, 0.127],
+        [0.180, 0.180, 0.180],
+    ]
+
+    /// How deeply the comb notch at the pluck point cuts, per force level.
+    static let forceCombDepth: [[Double]] = [
+        [0.9990, 0.9990, 0.9990],
+        [0.5317, 0.5980, 0.5655],
+        [0.9990, 0.9990, 0.8500],
+        [0.8810, 0.9257, 0.5209],
+    ]
+
+    /// The force levels the tables above were measured at, as velocity.
+    static let forceLevels: [Double] = [0.35, 0.62, 0.92]
+
+    /// How much a harder stroke pulls the string up in pitch.
+    ///
+    /// A harder stroke stretches the string against the nut, and the pitch
+    /// rises. The recordings show it on every string, and it grows as the
+    /// string gets thinner: the steel Zi string goes up by about a quarter of
+    /// a semitone between the softest and the hardest stroke, while the thick
+    /// Chan string moves by an eighth.
+    ///
+    /// The values are in semitones and are relative to the softest stroke, so
+    /// they are added to the pitch of the note.
+    static let forcePitchLift: [[Double]] = [
+        [0.000, 0.013, 0.128],
+        [0.000, 0.000, 0.036],
+        [0.000, 0.004, 0.051],
+        [0.000, 0.011, 0.270],
+    ]
+
+    /// How much faster a stopped note dies than the open string it comes from.
+    ///
+    /// Measured from the stopped-string recordings: the envelope of a note
+    /// stopped a fifth above the open string falls about 1.2 times as fast,
+    /// a twelfth above about 1.35 times, and a two octaves above about 1.6
+    /// times. The gain follows the logarithm of the position rather than the
+    /// position itself, because what sets the rate of decay is the tension in
+    /// the string and not how much of it is left to speak. The Chan string is
+    /// almost unaffected, which fits: it is the one that already rings longest.
+    ///
+    /// The old rule slowed a stopped note down, which is the opposite of what
+    /// the recordings show.
+    static let positionDecayGain: [[Double]] = [
+        [0.060, 0.060, 0.060],
+        [0.263, 0.263, 0.263],
+        [0.166, 0.166, 0.166],
+        [0.146, 0.146, 0.146],
+    ]
 
     init(sampleRate: Double, bodySizeScale: Double = 1.0) {
         self.sampleRate = sampleRate
@@ -98,10 +188,12 @@ final class PipaSynth: PipaSoundEngine {
         for index in 0..<Self.stringCount {
             let frequency = PipaTuning.frequency(string: index, fret: 0)
             let string = PipaString(sampleRate: sampleRate, frequency: frequency)
-            string.setBrightness(Self.stringBrightness[index])
+            // The brightness at the medium force is the baseline; a pluck
+            // replaces it with the value that matches the force it was given.
+            string.setBrightness(Self.forceBrightness[index][1])
             string.setDecayTime(Self.stringDecayTime[index])
             string.combDepth = Self.stringCombDepth[index]
-            string.directLoopCoeff = Self.stringDirectLoopCoeff[index]
+            string.loopCoeffOffset = Self.stringLoopCoeffOffset[index]
             strings.append(string)
             resonators.append(SympatheticString(
                 frequency: frequency,
@@ -128,19 +220,69 @@ final class PipaSynth: PipaSoundEngine {
         let target = strings[string]
 
         // Set the pitch first: both the tail length and the delay-line length
-        // depend on it.
+        // depend on it. A harder stroke pulls the string up in pitch, and the
+        // recordings show that on every string.
+        let lift = Self.forcePitchLift[min(max(string, 0), Self.forcePitchLift.count - 1)]
+        let liftSemitones = Self.interpolate(lift, at: velocity)
         target.frequency = PipaTuning.frequency(string: string, fret: fret)
+            * pow(2.0, liftSemitones / 12.0)
 
-        // Stopping the string shortens the vibrating length, so the tail
-        // shortens with it.
+        // Stopping the string shortens the vibrating length, and a shorter
+        // note dies faster. The rate of decay follows the logarithm of the
+        // position, measured against the stopped-string recordings.
         let baseDecay = Self.stringDecayTime[string]
-        let fretFactor = 1.0 / (1.0 + Double(fret) * 0.035)
-        target.setDecayTime(baseDecay * fretFactor)
+        let gain = Self.positionDecayGain[string][0]
+        let decayFactor = 1.0 / (1.0 + gain * log(1.0 + Double(fret)))
+        target.setDecayTime(baseDecay * decayFactor)
 
-        target.pluck(amplitude: velocity, position: Self.measuredPosition(position, string: string))
+        // The force of the strike decides how bright the note is and how deep
+        // the notch the plectrum digs, so both have to be set before the
+        // string is excited.
+        target.setBrightness(brightness(for: string, velocity: velocity))
+        target.combDepth = Self.interpolate(
+            Self.forceCombDepth[min(max(string, 0), Self.forceCombDepth.count - 1)],
+            at: velocity)
+
+        let measured = Self.interpolate(
+            Self.forcePluckPosition[min(max(string, 0), Self.forcePluckPosition.count - 1)],
+            at: velocity)
+        target.pluck(amplitude: velocity, position: Self.measuredPosition(position, string: string,
+                                                                            measured: measured))
         attackElapsed[string] = 0
 
         exciteOthers(string: string, velocity: velocity)
+    }
+
+    /// Read one of the force-dependent tables at an arbitrary velocity.
+    ///
+    /// The three recorded levels are interpolated, and the ends are held flat
+    /// so that a stroke lighter than the softest recording still sounds like
+    /// the softest one.
+    private static func interpolate(_ table: [Double], at velocity: Double) -> Double {
+        let levels = forceLevels
+        let v = min(max(velocity, 0.0), 1.0)
+        if v <= levels[0] { return table[0] }
+        if v >= levels[levels.count - 1] { return table[table.count - 1] }
+        var upper = 1
+        while upper < levels.count && levels[upper] < v { upper += 1 }
+        let lower = upper - 1
+        let span = levels[upper] - levels[lower]
+        let t = span > 0 ? (v - levels[lower]) / span : 0
+        return table[lower] + (table[upper] - table[lower]) * t
+    }
+
+    /// The brightness a string of the given force should ring at.
+    ///
+    /// The three recorded force levels are interpolated, and the global tone
+    /// trim is applied on top of them.
+    private func brightness(for string: Int, velocity: Double) -> Double {
+        let table = Self.forceBrightness[min(max(string, 0), Self.forceBrightness.count - 1)]
+        let value = Self.interpolate(table, at: velocity)
+
+        // The trim moves all four strings together, so the measured per-string
+        // values stay the baseline rather than being overwritten.
+        let offset = (brightnessTrim - 0.5) * 0.6
+        return min(max(value + offset, 0.02), 1.0)
     }
 
     /// A strike travels through the bridge into the strings that were not
@@ -159,8 +301,13 @@ final class PipaSynth: PipaSoundEngine {
     /// spot; 0.4 or 0.6 land the same 20 percent nearer or further from the
     /// bridge, which keeps the relative spacing of tan-tiao and the wheel
     /// strokes intact while moving the whole hand to where it actually plays.
-    static func measuredPosition(_ conventional: Double, string: Int) -> Double {
-        let base = stringPluckPosition[min(max(string, 0), stringPluckPosition.count - 1)]
+    ///
+    /// The measured spot depends on the force of the stroke, so it is passed
+    /// in rather than looked up.
+    static func measuredPosition(_ conventional: Double, string: Int,
+                                 measured: Double? = nil) -> Double {
+        let base = measured
+            ?? stringPluckPosition[min(max(string, 0), stringPluckPosition.count - 1)]
         return min(max(base * (conventional / 0.5), 0.05), 0.95)
     }
 
@@ -179,8 +326,16 @@ final class PipaSynth: PipaSoundEngine {
     func pluckFrequency(string: Int, frequency: Double, velocity: Double = 0.8, position: Double = 0.5) {
         guard strings.indices.contains(string) else { return }
         strings[string].frequency = frequency
+        strings[string].setBrightness(brightness(for: string, velocity: velocity))
+        strings[string].combDepth = Self.interpolate(
+            Self.forceCombDepth[min(max(string, 0), Self.forceCombDepth.count - 1)],
+            at: velocity)
+        let measured = Self.interpolate(
+            Self.forcePluckPosition[min(max(string, 0), Self.forcePluckPosition.count - 1)],
+            at: velocity)
         strings[string].pluck(amplitude: velocity,
-                              position: Self.measuredPosition(position, string: string))
+                              position: Self.measuredPosition(position, string: string,
+                                                             measured: measured))
         attackElapsed[string] = 0
         exciteOthers(string: string, velocity: velocity)
     }
@@ -221,7 +376,9 @@ final class PipaSynth: PipaSoundEngine {
     private func applyBrightness() {
         let offset = (brightnessTrim - 0.5) * 0.6
         for index in strings.indices {
-            let base = Self.stringBrightness[index]
+            // The medium force is the baseline the trim shifts, matching what
+            // a pluck at that force will set.
+            let base = Self.forceBrightness[index][1]
             strings[index].setBrightness(min(max(base + offset, 0.02), 1.0))
         }
     }

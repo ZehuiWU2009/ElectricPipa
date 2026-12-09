@@ -94,13 +94,23 @@ def biquad_coeff(freq, q, gain_db, sr=48000.0):
 @njit(cache=True)
 def render_one(freq, brightness, decay, velocity, position, peaks_b,
                n, sr=48000.0, shelf_b=(1.0, 0.0, 0.0, 0.0, 0.0),
-               comb_depth=0.7, direct_loop=-1.0):
-    """Render one plucked string through the body filter bank."""
+               comb_depth=0.7, loop_offset=0.0, use_offset=False):
+    """Render one plucked string through the body filter bank.
+
+    loop_offset is added to the coefficient that the brightness produces, and
+    it may be negative: the Zi string needs a brighter filter than the fitted
+    route gives it, and an absolute value would have made its brightness
+    independent of the force of the strike.
+
+    use_offset says whether the offset applies at all. A separate flag rather
+    than a sentinel value, because the offsets that matter are negative and a
+    negative sentinel cannot be told apart from a real offset.
+    """
     w = 2.0*math.pi*max(freq,20.0)/sr
-    if direct_loop >= 0.0:
-        loop_coeff = min(max(direct_loop, 0.0), 0.9)
-    else:
-        loop_coeff = solve_loop_coeff(loop_gain_for_brightness(brightness), w)
+    solved = solve_loop_coeff(loop_gain_for_brightness(brightness), w)
+    if use_offset:
+        solved = solved + loop_offset
+    loop_coeff = min(max(solved, 0.0), 0.9)
     lg = loop_magnitude(loop_coeff, w)
     loss = max(-math.log(lg), 1e-9)
     maximum = 6.9078/(max(freq,20.0)*loss)
@@ -197,8 +207,8 @@ def render(params, string=3, n=48000*6, peaks=None, sr=48000.0, position=0.5,
 
 def render_at(freq, brightness, decay, position, peaks=None, velocity=0.9,
               n=48000*3, sr=48000.0, shelf=None, comb_depth=0.7,
-              direct_loop=-1.0):
+              loop_offset=0.0, use_offset=False):
     pk = tuple(biquad_coeff(*p, sr=sr) for p in (peaks or DEFAULT_PEAKS))
     sb = low_shelf_coeff(*(shelf or DEFAULT_SHELF), sr=sr)
     return render_one(freq, brightness, decay, velocity, position, pk, n, sr, sb,
-                      comb_depth, direct_loop)
+                      comb_depth, loop_offset, use_offset)

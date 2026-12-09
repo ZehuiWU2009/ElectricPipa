@@ -93,10 +93,15 @@ func detectPitch(_ samples: [Float], sampleRate: Double, expected: Double) -> (p
 }
 
 /// Render one pluck and return the whole waveform.
-func renderPluck(string: Int, fret: Int, seconds: Double) -> [Float] {
+///
+/// The force is a parameter because a harder stroke pulls the string up in
+/// pitch, and the tuning check needs a stroke that does not: it is measuring
+/// whether the delay line produces the right frequency, not what the
+/// instrument does when it is struck hard.
+func renderPluck(string: Int, fret: Int, seconds: Double, velocity: Double = 0.9) -> [Float] {
     Scheduler.shared.reset()
     let synth = PipaSynth(sampleRate: sampleRate)
-    synth.pluck(string: string, fret: fret, velocity: 0.9, position: 0.5)
+    synth.pluck(string: string, fret: fret, velocity: velocity, position: 0.5)
     let count = Int(seconds * sampleRate)
     var output = [Float](repeating: 0, count: count)
     synth.render(into: &output, count: count)
@@ -122,7 +127,9 @@ print("弦       期望      实测      音分偏差")
 var tuningPassed = true
 for string in 0..<PipaSynth.stringCount {
     let expected = PipaTuning.frequency(string: string, fret: 0)
-    let wave = renderPluck(string: string, fret: 0, seconds: 2.0)
+    // The softest recorded force, so that the pitch check measures the delay
+    // line and not the stretch a hard stroke puts on the string.
+    let wave = renderPluck(string: string, fret: 0, seconds: 2.0, velocity: 0.35)
     let result = detectPitch(wave, sampleRate: sampleRate, expected: expected)
     let cents = result.pitch > 0 ? 1200 * log2(result.pitch / expected) : .nan
     let note = PipaTuning.noteName(PipaTuning.midi(string: string, fret: 0))
@@ -173,7 +180,7 @@ print("")
 print("── 音频级抽查（高音区，自相关）──")
 for fret in [6, 12, 18, 24, 31] {
     let expected = PipaTuning.frequency(string: 3, fret: fret)
-    let wave = renderPluck(string: 3, fret: fret, seconds: 1.2)
+    let wave = renderPluck(string: 3, fret: fret, seconds: 1.2, velocity: 0.35)
     let result = detectPitch(wave, sampleRate: sampleRate, expected: expected)
     let cents = result.pitch > 0 ? 1200 * log2(result.pitch / expected) : .nan
     let label = "\(PipaTuning.positionName(fret)) \(PipaTuning.noteName(PipaTuning.midi(string: 3, fret: fret)))"

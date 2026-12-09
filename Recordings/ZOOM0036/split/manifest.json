@@ -1,0 +1,184 @@
+{
+  "source": "ZOOM0036/ZOOM0036_LR.WAV",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "recording_settings": {
+    "microphone_distance_cm": 60,
+    "gain_knob": 6,
+    "义甲": "HU006 赛璐珞专业级",
+    "mic_angle": "正面偏右15度"
+  },
+  "announcements": [
+    {
+      "start": 3.6,
+      "end": 4.73,
+      "text": "一弦推拉"
+    },
+    {
+      "start": 45.1,
+      "end": 46.1,
+      "text": "二弦推拉"
+    }
+  ],
+  "note": "每组推拉是两次拨弦：先推（音高上滑），约 0.7-1.0 秒后第二次拨弦接拉（音高回落）。推、拉各切一个文件。",
+  "split_rule": "tui: onset-0.30s to shared cut at la-onset-0.05s; la: shared cut to -60dBFS tail+0.50s; no room segment (none announced); no normalisation",
+  "files": [
+    {
+      "file": "pipa01_tuila_s1_tui_01.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 1,
+      "onset": 7.62,
+      "start": 7.32,
+      "end": 8.48,
+      "dur": 1.16,
+      "peak": 0.2287,
+      "rms": 0.01768
+    },
+    {
+      "file": "pipa01_tuila_s1_la_01.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 1,
+      "onset": 8.53,
+      "start": 8.48,
+      "end": 10.31,
+      "dur": 1.83,
+      "peak": 0.207,
+      "rms": 0.01644
+    },
+    {
+      "file": "pipa01_tuila_s1_tui_02.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 2,
+      "onset": 19.5,
+      "start": 19.2,
+      "end": 20.38,
+      "dur": 1.18,
+      "peak": 0.252,
+      "rms": 0.01775
+    },
+    {
+      "file": "pipa01_tuila_s1_la_02.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 2,
+      "onset": 20.43,
+      "start": 20.38,
+      "end": 22.41,
+      "dur": 2.03,
+      "peak": 0.2324,
+      "rms": 0.02025
+    },
+    {
+      "file": "pipa01_tuila_s1_tui_03.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 3,
+      "onset": 30.74,
+      "start": 30.44,
+      "end": 31.71,
+      "dur": 1.27,
+      "peak": 0.2542,
+      "rms": 0.01831
+    },
+    {
+      "file": "pipa01_tuila_s1_la_03.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 3,
+      "onset": 31.76,
+      "start": 31.71,
+      "end": 33.4,
+      "dur": 1.69,
+      "peak": 0.2477,
+      "rms": 0.02082
+    },
+    {
+      "file": "pipa01_tuila_s2_tui_01.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 1,
+      "onset": 49.06,
+      "start": 48.76,
+      "end": 49.89,
+      "dur": 1.13,
+      "peak": 0.2858,
+      "rms": 0.02428
+    },
+    {
+      "file": "pipa01_tuila_s2_la_01.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 1,
+      "onset": 49.94,
+      "start": 49.89,
+      "end": 51.82,
+      "dur": 1.93,
+      "peak": 0.384,
+      "rms": 0.0241
+    },
+    {
+      "file": "pipa01_tuila_s2_tui_02.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 2,
+      "onset": 58.46,
+      "start": 58.16,
+      "end": 59.42,
+      "dur": 1.26,
+      "peak": 0.2441,
+      "rms": 0.02002
+    },
+    {
+      "file": "pipa01_tuila_s2_la_02.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 2,
+      "onset": 59.47,
+      "start": 59.42,
+      "end": 61.27,
+      "dur": 1.85,
+      "peak": 0.3717,
+      "rms": 0.01927
+    },
+    {
+      "file": "pipa01_tuila_s2_tui_03.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 3,
+      "onset": 70.22,
+      "start": 69.92,
+      "end": 71.14,
+      "dur": 1.22,
+      "peak": 0.2313,
+      "rms": 0.02137
+    },
+    {
+      "file": "pipa01_tuila_s2_la_03.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 3,
+      "onset": 71.19,
+      "start": 71.14,
+      "end": 73.01,
+      "dur": 1.87,
+      "peak": 0.3366,
+      "rms": 0.02145
+    }
+  ]
+}

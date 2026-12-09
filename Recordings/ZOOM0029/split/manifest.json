@@ -1,0 +1,52 @@
+{
+  "source": "ZOOM0029/ZOOM0029_LR.WAV",
+  "kind": "乐曲",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "announcements": [
+    {
+      "start": 0.92,
+      "end": 1.695,
+      "text": "环境音"
+    },
+    {
+      "start": 20.06,
+      "end": 21.585,
+      "text": "春江花月夜片段"
+    },
+    {
+      "start": 71.47,
+      "end": 72.895,
+      "text": "十面埋伏片段"
+    }
+  ],
+  "split_rule": "room=5-20s; each take from 0.3-0.6s before first attack to ~-60dBFS tail; no normalisation",
+  "files": [
+    {
+      "file": "pipa01_room.wav",
+      "start": 5.0,
+      "end": 20.0,
+      "dur": 15.0,
+      "peak": 0.0048,
+      "rms": 0.00023
+    },
+    {
+      "file": "pipa01_chunjiang_huayueye.wav",
+      "start": 24.8,
+      "end": 64.0,
+      "dur": 39.2,
+      "peak": 0.685,
+      "rms": 0.05427
+    },
+    {
+      "file": "pipa01_shimian_maifu.wav",
+      "start": 75.8,
+      "end": 128.0,
+      "dur": 52.2,
+      "peak": 1.0,
+      "rms": 0.11415
+    }
+  ],
+  "warning": "10 full-scale clipped samples (L7/R3) at 93.754/93.757s and 117.1233-117.1234s, inside 十面埋伏; left unprocessed"
+}

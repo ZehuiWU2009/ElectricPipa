@@ -129,13 +129,44 @@ class String:
         self.brightness = 0.6
         self.decay = 2.0
         self.combDepth = 0.7
-        # Direct loop-coefficient override for the steel Zi string; mirrors
-        # PipaString.directLoopCoeff in Swift. None keeps the fitted brightness
-        # -> gain -> coefficient route used by the other strings.
-        self.directLoopCoeff = None
+        # Offset applied to the loop coefficient that the brightness route
+        # produces; mirrors PipaString.loopCoeffOffset in Swift. It used to be
+        # an absolute override, which made the brightness of that string
+        # independent of the force of the strike.
+        self._loopCoeffOffset = 0.0
+        self._directLoopCoeff = None
         self.energy = F(0)
         self.noise_state = np.uint32(seed)
         self._update_delay()
+
+    @property
+    def loopCoeffOffset(self):
+        """How much brighter this string rings than the fitted route.
+
+        Setting it retunes at once, the way the Swift property does.
+        """
+        return self._loopCoeffOffset
+
+    @loopCoeffOffset.setter
+    def loopCoeffOffset(self, value):
+        self._loopCoeffOffset = value
+        self._retune()
+
+    @property
+    def directLoopCoeff(self):
+        """The old absolute override, kept so that the older scripts still run.
+
+        Setting it replaces the coefficient outright, which is what these
+        scripts were written against. New code should use `loopCoeffOffset`
+        instead, because an override makes the brightness of the string
+        independent of the force of the strike.
+        """
+        return self._directLoopCoeff
+
+    @directLoopCoeff.setter
+    def directLoopCoeff(self, value):
+        self._directLoopCoeff = value
+        self._retune()
 
     @property
     def omega(self):
@@ -165,10 +196,12 @@ class String:
         self._apply_decay()
 
     def _retune(self):
-        if self.directLoopCoeff is not None:
-            self.loop_coeff = F(min(max(self.directLoopCoeff, 0.0), 0.9))
+        direct = getattr(self, '_directLoopCoeff', None)
+        if direct is not None:
+            self.loop_coeff = F(min(max(direct, 0.0), 0.9))
         else:
-            self.loop_coeff = F(solve_loop_coeff(loop_gain_for_brightness(self.brightness), self.omega))
+            solved = solve_loop_coeff(loop_gain_for_brightness(self.brightness), self.omega)
+            self.loop_coeff = F(min(max(solved + self.loopCoeffOffset, 0.0), 0.9))
         self._update_delay()
 
     def set_brightness(self, v):
@@ -315,7 +348,7 @@ class Synth:
             if comb_depth is not None and comb_depth[i] is not None:
                 s.combDepth = float(comb_depth[i])
             if direct_loop is not None and direct_loop[i] is not None:
-                s.directLoopCoeff = float(direct_loop[i])
+                s.loopCoeffOffset = float(direct_loop[i])
             self.strings.append(s)
         self.resonators = [SympatheticResonator(self.strings[i].frequency, sr, d)
                            for i in range(4) for d in [decay[i] if decay is not None else

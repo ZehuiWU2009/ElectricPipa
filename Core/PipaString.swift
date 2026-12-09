@@ -80,15 +80,21 @@ final class PipaString {
     private var brightness: Double = 0.6
     private var requestedDecay: Double = 2.0
 
-    /// Optional direct override of the loop low-pass coefficient. The fitted
-    /// brightness -> gain -> coefficient route pins s near 0.14, which kills
-    /// everything above 3 kHz. The Zi string is steel and its brightness lives
-    /// in the 8-12 kHz partials, so it uses a smaller s directly. Nil keeps the
-    /// original route for the other strings.
-    var directLoopCoeff: Double? {
+    /// How much brighter this string rings than the fitted brightness route
+    /// would give it.
+    ///
+    /// The fitted brightness -> gain -> coefficient route pins the coefficient
+    /// near 0.14, which kills everything above 3 kHz. The Zi string is steel
+    /// and its brightness lives in the 8-12 kHz partials, so it needs a smaller
+    /// coefficient.
+    ///
+    /// This used to be an absolute override of the coefficient, which meant the
+    /// brightness was ignored on that string altogether and the force of the
+    /// strike could not change its tone. It is now an offset from whatever the
+    /// brightness produces, so a hard pluck still brightens the note.
+    var loopCoeffOffset: Double = 0.0 {
         didSet { retune() }
     }
-
     /// How deeply the comb notch at the pluck point cuts. A soft, broad
     /// plectrum leaves the harmonics near the notch almost untouched; a hard,
     /// narrow one (the celluloid pick used for these recordings) all but
@@ -144,7 +150,7 @@ final class PipaString {
     /// Solve for the loop low-pass coefficient that puts the magnitude at the
     /// fundamental exactly on targetGain. Magnitude falls monotonically with the
     /// coefficient, so bisection is stable.
-    private func solveLoopCoefficient(targetGain: Double) -> Float {
+    private func solveLoopCoefficient(targetGain: Double) -> Double {
         var low = 0.0
         var high = 0.9995
         for _ in 0..<36 {
@@ -155,7 +161,7 @@ final class PipaString {
                 high = middle
             }
         }
-        return Float((low + high) * 0.5)
+        return (low + high) * 0.5
     }
 
     /// Solve for the all-pass coefficient whose phase delay equals targetDelay.
@@ -227,11 +233,8 @@ final class PipaString {
     /// Recompute the timbre whenever the pitch changes, so the same tone
     /// character holds at every position.
     private func retune() {
-        if let direct = directLoopCoeff {
-            loopCoeff = Float(min(max(direct, 0.0), 0.9))
-        } else {
-            loopCoeff = solveLoopCoefficient(targetGain: Self.loopGainForBrightness(brightness))
-        }
+        let solved = solveLoopCoefficient(targetGain: Self.loopGainForBrightness(brightness))
+        loopCoeff = Float(min(max(solved + loopCoeffOffset, 0.0), 0.9))
         updateDelay()
     }
 

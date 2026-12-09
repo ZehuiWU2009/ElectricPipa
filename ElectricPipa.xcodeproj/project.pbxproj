@@ -16,9 +16,6 @@
 		A1B2C3D4E5F60718293A4B5C /* PipaAudioCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E60718293A4B5C /* PipaAudioCore.swift */; };
 		A74AB7EE37EB4FDDA52466AC /* PipaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7892EBFB8AE2443E850BC230 /* PipaView.swift */; };
 		ABCDEF012345678900000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ABCDEF012345678900000001 /* Assets.xcassets */; };
-		C2440850858041CEB7052C83 /* ElectricPipaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EDC09128B345BAA0850B7E /* ElectricPipaApp.swift */; };
-		DAD2E93954294FBE9DBC2B71 /* PipaTuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D4FE87D8CD4C6C9921ACD8 /* PipaTuning.swift */; };
-		F4A9B4AC6B4645308CF32008 /* PipaBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 520D5ED709B5433F90CA53F1 /* PipaBody.swift */; };
 		B3D0000100000000000000A2 /* Pipa3DGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D0000100000000000000A1 /* Pipa3DGeometry.swift */; };
 		B3D0000100000000000000A4 /* Pipa3DBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D0000100000000000000A3 /* Pipa3DBoardView.swift */; };
 		B3D0000200000000000000B2 /* Pipa3DBrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D0000200000000000000B1 /* Pipa3DBrowseView.swift */; };
@@ -33,9 +30,12 @@
 		B3E1000200000000000000D9 /* s3-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D8 /* s3-residual.f32 */; };
 		B3E1000200000000000000DB /* s4-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DA /* s4-residual.f32 */; };
 		B3E1000200000000000000DD /* provenance.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DC /* provenance.json */; };
+		C2440850858041CEB7052C83 /* ElectricPipaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EDC09128B345BAA0850B7E /* ElectricPipaApp.swift */; };
 		C7A100010000000000000002 /* PipaSplatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000001 /* PipaSplatView.swift */; };
 		C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000003 /* pipa_splat_viewer.html */; };
 		C7A100010000000000000007 /* pipa_yu.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C7A100010000000000000006 /* pipa_yu.m4a */; };
+		DAD2E93954294FBE9DBC2B71 /* PipaTuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D4FE87D8CD4C6C9921ACD8 /* PipaTuning.swift */; };
+		F4A9B4AC6B4645308CF32008 /* PipaBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 520D5ED709B5433F90CA53F1 /* PipaBody.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,12 +47,6 @@
 		7892EBFB8AE2443E850BC230 /* PipaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaView.swift; sourceTree = "<group>"; };
 		811357FBFB8345028163B715 /* PipaSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSynth.swift; sourceTree = "<group>"; };
 		ABCDEF012345678900000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D4C2985BC30041969828185C /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
-		DA9A9329E73945E8B2FFD698 /* FretboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardView.swift; sourceTree = "<group>"; };
-		DB164EA7642945D693A8CDC4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		E5EBC9F1DF7046AA9CBC7C6E /* ElectricPipa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElectricPipa.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F1A2B3C4D5E60718293A4B5C /* PipaAudioCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaAudioCore.swift; sourceTree = "<group>"; };
-		F6D4FE87D8CD4C6C9921ACD8 /* PipaTuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaTuning.swift; sourceTree = "<group>"; };
 		B3D0000100000000000000A1 /* Pipa3DGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pipa3DGeometry.swift; sourceTree = "<group>"; };
 		B3D0000100000000000000A3 /* Pipa3DBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pipa3DBoardView.swift; sourceTree = "<group>"; };
 		B3D0000200000000000000B1 /* Pipa3DBrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pipa3DBrowseView.swift; sourceTree = "<group>"; };
@@ -61,15 +55,21 @@
 		B3E1000100000000000000C3 /* PipaKitVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaKitVoice.swift; sourceTree = "<group>"; };
 		B3E1000100000000000000C5 /* PipaKitSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaKitSynth.swift; sourceTree = "<group>"; };
 		B3E1000100000000000000C7 /* PipaSoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSoundEngine.swift; sourceTree = "<group>"; };
-		B3E1000200000000000000D2 /* model.json */ = {isa = PBXFileReference; lastKnownFileType = file; path = model.json; sourceTree = "<group>"; };
-		B3E1000200000000000000D4 /* s1-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s1-residual.f32; sourceTree = "<group>"; };
-		B3E1000200000000000000D6 /* s2-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s2-residual.f32; sourceTree = "<group>"; };
-		B3E1000200000000000000D8 /* s3-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s3-residual.f32; sourceTree = "<group>"; };
-		B3E1000200000000000000DA /* s4-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = s4-residual.f32; sourceTree = "<group>"; };
-		B3E1000200000000000000DC /* provenance.json */ = {isa = PBXFileReference; lastKnownFileType = file; path = provenance.json; sourceTree = "<group>"; };
+		B3E1000200000000000000D2 /* model.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = model.json; sourceTree = "<group>"; };
+		B3E1000200000000000000D4 /* s1-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s1-residual.f32"; sourceTree = "<group>"; };
+		B3E1000200000000000000D6 /* s2-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s2-residual.f32"; sourceTree = "<group>"; };
+		B3E1000200000000000000D8 /* s3-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s3-residual.f32"; sourceTree = "<group>"; };
+		B3E1000200000000000000DA /* s4-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s4-residual.f32"; sourceTree = "<group>"; };
+		B3E1000200000000000000DC /* provenance.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = provenance.json; sourceTree = "<group>"; };
 		C7A100010000000000000001 /* PipaSplatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSplatView.swift; sourceTree = "<group>"; };
 		C7A100010000000000000003 /* pipa_splat_viewer.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = pipa_splat_viewer.html; sourceTree = "<group>"; };
 		C7A100010000000000000006 /* pipa_yu.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; path = pipa_yu.m4a; sourceTree = "<group>"; };
+		D4C2985BC30041969828185C /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
+		DA9A9329E73945E8B2FFD698 /* FretboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardView.swift; sourceTree = "<group>"; };
+		DB164EA7642945D693A8CDC4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E5EBC9F1DF7046AA9CBC7C6E /* ElectricPipa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ElectricPipa.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A2B3C4D5E60718293A4B5C /* PipaAudioCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaAudioCore.swift; sourceTree = "<group>"; };
+		F6D4FE87D8CD4C6C9921ACD8 /* PipaTuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaTuning.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +119,19 @@
 			);
 			sourceTree = "<group>";
 		};
+		B3E1000200000000000000D1 /* KitResources */ = {
+			isa = PBXGroup;
+			children = (
+				B3E1000200000000000000D2 /* model.json */,
+				B3E1000200000000000000D4 /* s1-residual.f32 */,
+				B3E1000200000000000000D6 /* s2-residual.f32 */,
+				B3E1000200000000000000D8 /* s3-residual.f32 */,
+				B3E1000200000000000000DA /* s4-residual.f32 */,
+				B3E1000200000000000000DC /* provenance.json */,
+			);
+			path = KitResources;
+			sourceTree = "<group>";
+		};
 		C29F2EB9BAA44785A3E1C387 /* Core */ = {
 			isa = PBXGroup;
 			children = (
@@ -143,28 +156,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		D7BB841034414308AA0DB84C /* Audio */ = {
-			isa = PBXGroup;
-			children = (
-				D4C2985BC30041969828185C /* AudioEngine.swift */,
-				F1A2B3C4D5E60718293A4B5C /* PipaAudioCore.swift */,
-			);
-			path = Audio;
-			sourceTree = "<group>";
-		};
-		B3E1000200000000000000D1 /* KitResources */ = {
-			isa = PBXGroup;
-			children = (
-				B3E1000200000000000000D2 /* model.json */,
-				B3E1000200000000000000D4 /* s1-residual.f32 */,
-				B3E1000200000000000000D6 /* s2-residual.f32 */,
-				B3E1000200000000000000D8 /* s3-residual.f32 */,
-				B3E1000200000000000000DA /* s4-residual.f32 */,
-				B3E1000200000000000000DC /* provenance.json */,
-			);
-			path = KitResources;
-			sourceTree = "<group>";
-		};
 		C7A100010000000000000005 /* SplatResources */ = {
 			isa = PBXGroup;
 			children = (
@@ -172,6 +163,15 @@
 				C7A100010000000000000006 /* pipa_yu.m4a */,
 			);
 			path = SplatResources;
+			sourceTree = "<group>";
+		};
+		D7BB841034414308AA0DB84C /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				D4C2985BC30041969828185C /* AudioEngine.swift */,
+				F1A2B3C4D5E60718293A4B5C /* PipaAudioCore.swift */,
+			);
+			path = Audio;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

@@ -1,0 +1,51 @@
+{
+  "source": "ZOOM0028/ZOOM0028_LR.WAV",
+  "kind": "轮指",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "announcements": [
+    {
+      "start": 1.02,
+      "end": 1.62,
+      "text": "环境"
+    },
+    {
+      "start": 22.38,
+      "end": 23.68,
+      "text": "空弦轮指"
+    },
+    {
+      "start": 43.54,
+      "end": 44.74,
+      "text": "轮指音阶"
+    }
+  ],
+  "split_rule": "room=5-20s; each take from 0.3-0.6s before first attack to ~-60dBFS tail; no normalisation",
+  "files": [
+    {
+      "file": "pipa01_room.wav",
+      "start": 5.0,
+      "end": 20.0,
+      "dur": 15.0,
+      "peak": 0.001,
+      "rms": 0.00018
+    },
+    {
+      "file": "pipa01_lunzhi_open.wav",
+      "start": 25.0,
+      "end": 35.0,
+      "dur": 10.0,
+      "peak": 0.2619,
+      "rms": 0.03548
+    },
+    {
+      "file": "pipa01_lunzhi_scale.wav",
+      "start": 46.8,
+      "end": 139.5,
+      "dur": 92.7,
+      "peak": 0.7498,
+      "rms": 0.06324
+    }
+  ]
+}

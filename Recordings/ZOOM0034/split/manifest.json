@@ -1,0 +1,105 @@
+{
+  "source": "ZOOM0034/ZOOM0034_LR.WAV",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "recording_settings": {
+    "microphone_distance_cm": 60,
+    "gain_knob": 6,
+    "义甲": "HU006 赛璐珞专业级",
+    "mic_angle": "正面偏右15度"
+  },
+  "announcements": [
+    {
+      "start": 0.98,
+      "end": 1.88,
+      "text": "二弦推"
+    },
+    {
+      "start": 31.94,
+      "end": 32.77,
+      "text": "二弦拉"
+    }
+  ],
+  "split_rule": "onset-0.30s to -60dBFS tail+0.50s; announcement voice excluded; no room segment (none announced); no normalisation",
+  "files": [
+    {
+      "file": "pipa01_tuila_s2_tui_01.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 1,
+      "onset": 3.42,
+      "start": 3.12,
+      "end": 4.98,
+      "dur": 1.86,
+      "peak": 0.394,
+      "rms": 0.0277
+    },
+    {
+      "file": "pipa01_tuila_s2_tui_02.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 2,
+      "onset": 13.26,
+      "start": 12.96,
+      "end": 14.82,
+      "dur": 1.86,
+      "peak": 0.3895,
+      "rms": 0.02539
+    },
+    {
+      "file": "pipa01_tuila_s2_tui_03.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "推",
+      "take": 3,
+      "onset": 23.51,
+      "start": 23.21,
+      "end": 24.99,
+      "dur": 1.78,
+      "peak": 0.3978,
+      "rms": 0.02691
+    },
+    {
+      "file": "pipa01_tuila_s2_la_01.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 1,
+      "onset": 34.24,
+      "start": 33.94,
+      "end": 36.12,
+      "dur": 2.18,
+      "peak": 0.2749,
+      "rms": 0.01881
+    },
+    {
+      "file": "pipa01_tuila_s2_la_02.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 2,
+      "onset": 42.94,
+      "start": 42.64,
+      "end": 44.64,
+      "dur": 2.0,
+      "peak": 0.2748,
+      "rms": 0.01955
+    },
+    {
+      "file": "pipa01_tuila_s2_la_03.wav",
+      "kind": "bend",
+      "string": "s2",
+      "direction": "拉",
+      "take": 3,
+      "onset": 53.08,
+      "start": 52.78,
+      "end": 54.78,
+      "dur": 2.0,
+      "peak": 0.2696,
+      "rms": 0.01837
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "source": "ZOOM0027/ZOOM0027_LR.WAV",
+  "kind": "弹挑",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "announcements": [
+    {
+      "start": 1.56,
+      "end": 2.335,
+      "text": "环境音"
+    },
+    {
+      "start": 23.78,
+      "end": 24.88,
+      "text": "空弦弹挑"
+    },
+    {
+      "start": 47.26,
+      "end": 48.31,
+      "text": "空弦音阶"
+    }
+  ],
+  "split_rule": "room=5-20s; each take from 0.3-0.6s before first attack to ~-60dBFS tail; no normalisation",
+  "files": [
+    {
+      "file": "pipa01_room.wav",
+      "start": 5.0,
+      "end": 20.0,
+      "dur": 15.0,
+      "peak": 0.001,
+      "rms": 0.0002
+    },
+    {
+      "file": "pipa01_tantiao_open.wav",
+      "start": 27.0,
+      "end": 37.5,
+      "dur": 10.5,
+      "peak": 0.5196,
+      "rms": 0.04218
+    },
+    {
+      "file": "pipa01_tantiao_scale.wav",
+      "start": 50.0,
+      "end": 123.5,
+      "dur": 73.5,
+      "peak": 0.9293,
+      "rms": 0.07893
+    }
+  ]
+}

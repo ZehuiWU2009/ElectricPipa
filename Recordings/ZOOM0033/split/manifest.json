@@ -1,0 +1,111 @@
+{
+  "source": "ZOOM0033/ZOOM0033_LR.WAV",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "recording_settings": {
+    "microphone_distance_cm": 60,
+    "gain_knob": 6,
+    "义甲": "HU006 赛璐珞专业级",
+    "mic_angle": "正面偏右15度"
+  },
+  "announcements": [
+    {
+      "start": 2.24,
+      "end": 3.14,
+      "text": "一弦推"
+    },
+    {
+      "start": 42.82,
+      "end": 43.67,
+      "text": "一弦拉"
+    },
+    {
+      "start": 82.32,
+      "end": 83.42,
+      "text": "二弦推（弹错，全部排除）"
+    }
+  ],
+  "split_rule": "onset-0.30s to -60dBFS tail+0.50s; all audio after 82.32s excluded; no room segment (none announced); no normalisation",
+  "excluded_after_sec": 82.32,
+  "files": [
+    {
+      "file": "pipa01_tuila_s1_tui_01.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 1,
+      "onset": 5.5,
+      "start": 5.2,
+      "end": 7.64,
+      "dur": 2.44,
+      "peak": 0.3579,
+      "rms": 0.01957
+    },
+    {
+      "file": "pipa01_tuila_s1_tui_02.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 2,
+      "onset": 17.14,
+      "start": 16.84,
+      "end": 19.04,
+      "dur": 2.2,
+      "peak": 0.211,
+      "rms": 0.01618
+    },
+    {
+      "file": "pipa01_tuila_s1_tui_03.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "推",
+      "take": 3,
+      "onset": 31.42,
+      "start": 31.12,
+      "end": 33.08,
+      "dur": 1.96,
+      "peak": 0.1992,
+      "rms": 0.016
+    },
+    {
+      "file": "pipa01_tuila_s1_la_01.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 1,
+      "onset": 47.5,
+      "start": 47.2,
+      "end": 49.46,
+      "dur": 2.26,
+      "peak": 0.2168,
+      "rms": 0.01172
+    },
+    {
+      "file": "pipa01_tuila_s1_la_02.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 2,
+      "onset": 58.9,
+      "start": 58.6,
+      "end": 61.26,
+      "dur": 2.66,
+      "peak": 0.2134,
+      "rms": 0.01216
+    },
+    {
+      "file": "pipa01_tuila_s1_la_03.wav",
+      "kind": "bend",
+      "string": "s1",
+      "direction": "拉",
+      "take": 3,
+      "onset": 69.68,
+      "start": 69.38,
+      "end": 71.96,
+      "dur": 2.58,
+      "peak": 0.2187,
+      "rms": 0.01301
+    }
+  ]
+}

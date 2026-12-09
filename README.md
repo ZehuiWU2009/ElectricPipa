@@ -79,9 +79,9 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 
 ### Contribution 5 · Technique modelling and whole-range tuning verification
 
-- Techniques modelled: single pluck with adjustable velocity and right-hand position, tremolo, strum in both directions, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends, and damping.
+- Techniques modelled: single pluck with adjustable velocity and right-hand position, tremolo, strum in both directions, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends, and damping. The velocity is not only loudness: the brightness, the pluck point, the depth of the comb notch and the pitch of the note all follow it, because the recordings of my own instrument show that they do.
 - Pitch is defined in Hz, so the same note is correct at any sample rate; bends only recompute the delay and leave the timbre alone, so the tone does not jump while the pitch glides.
-- The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve.
+- The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve. The check plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing
 - `PipaAudio/` carries seven 24-bit WAV pieces written by the renderer: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response.
 
 ### Contribution 6 · A second voice: the instrument as it was measured
@@ -415,10 +415,26 @@ Each round below was driven by something the previous round could not do. The fi
 - What is left is the plain behaviour: the page loads when you open it, reports ready when the model is there, and the first hotspot costs what it costs. The reset from v2.18 stays, since it is about where you land rather than how fast you get there
 - The music is never paused for a camera move
 
+### v2.20 · The force of the strike, and a second batch of recordings (2026-12-08)
+
+- Recorded the four open strings at three levels of force, soft, medium and hard, three takes each, and then the same four strings at three positions along the neck: a fifth above the open string, a twelfth, and two octaves. With the earlier takes that is 89 files of cut audio and 20 minutes of it, drawn from 13 original recordings totalling 42 minutes. Every file is 48 kHz, 24 bit, stereo, cut from the original by speech timestamp and by an energy envelope rather than by hand
+- The four stopped positions turned out to land in a clean ladder, the same on all four strings: a fifth, a twelfth and two octaves above the open string. The announcements did not name the frets, so the positions were measured from the recordings themselves
+- Force turned out to change the timbre, not only the loudness, which the engine had assumed. On the Zi string a soft and a medium pluck both put their strongest partial at the fourth harmonic, but a hard pluck moves it to the third and lifts the fifth and sixth by up to 13 dB. The attacks of the three levels are nearly identical; the three settle into different spectra afterwards, so the difference is in the note rather than in the stroke
+- The brightness, the pluck point and the depth of the comb notch are now fitted per string and per force level, against the settled part of the note between 0.15 and 0.50 s after the attack. The comb notch matters as much as the brightness: it is what keeps the upper partials down, and a harder stroke fills it in. A hard stroke also pulls the string up in pitch, by about a quarter of a semitone on the Zi string and an eighth on the Chan string, and the engine now does that too
+- A harder stroke also changes how fast a stopped note dies, and the old rule had it backwards: it slowed the note down, while the recordings show a note a fifth above the open string falling about 1.2 times as fast, a twelfth about 1.35 times and two octaves about 1.6 times. The rate now follows the logarithm of the position rather than the position itself, because what sets it is the tension in the string and not how much of it is left to speak
+- The fit had a defect worth recording. The decay error was measured in dB per second and normalised by ten, which left it an order of magnitude weaker than the harmonic error, so the optimiser was free to leave the decay wherever the bound was. It had ended up at the top of its range. With the decay error scaled to the same units as the harmonic error, the fitted decay of the Chan string came down from 40 s to 11.6 s and its rendered decay rate came within 2 dB per second of the recording
+- The recordings of November and December turned out to use different pluck points, about 0.145 and 0.18 of the speaking length, and the two sets of parameters do not fit each other: each is better on the session it was measured in. The December batch is the one in the engine now, since it is the more recent playing and it carries the force levels and the stopped notes as well. The room noise is identical between the two, so the difference is in the playing and not in the recording setup
+- The Zi string used to carry a correction that overrode its loop filter so that the 8-12 kHz partials of a steel string would survive. With the brightness now fitted against the force levels and the comb notch fitted alongside it, that correction is no longer needed: against the recordings it made the Zi string worse. It is now zero on all four strings, and the brightness of the Zi string follows the force of the strike like the others
+- Measured against the force-level recordings, on the harmonic series of the settled part of the note, the weighted harmonic error of the four strings fell from 88.7 to 42.0. The two sets of parameters are each better on the session they were measured on: on the November takes the old parameters score 72.0 and the new ones 84.5, which is why the December batch is in the engine and the November one is not. The Swift kernel itself, rendered and measured the same way on a single note, scores 63.1
+- The note readout and the tuner are unchanged by the pitch that the force adds, because both report the position that was asked for rather than the pitch that came out of it. A hard strike therefore sounds a little sharp against its own label, which is what the instrument does as well
+- The offline tuning check now plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing. It still lands within 0.1 cents on the four open strings and 0.00 cents on all 128 positions
+
 ## Known Limitations / To Be Improved
 
-- The body filter bank and the per-string loop parameters are now fitted from recordings of my own instrument, but only for the four open strings at one dynamic level. The high frets still use the general model rather than measured data. The first 30 ms of the attack now follow a fitted curve, but stopped notes and high frets still inherit the open-string shape
+- The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
 - The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The app still plays no sampled audio: the residual is a noise layer generated by the model, not a cut from a recording
+- The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
+- The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
 - The fitted open strings sit 4 to 11 cents above equal temperament. The app pulls each one onto its note so the readout, the tuner and the ear agree, which means the pitch being played is a fraction of a semitone away from the fitted one
 - The six sympathetic couplings are measured at open pitch, at one dynamic level, with the undamped strings ringing freely. Stopped notes and the damping of a string under the finger still use the general model
 - The first hotspot on the scan page still costs more than the ones after it, because the near detail of the instrument is decoded on that first move. Several ways of paying that cost early have been tried and taken back out again; the plain behaviour is what ships
@@ -506,9 +522,9 @@ Source code of a personal project; discussion and learning welcome.
 
 ### 贡献 5 · 技法建模与全音域音准校验
 
-- 建模的技法:单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音。
+- 建模的技法:单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音。力度不只管音量:亮度、拨弦位置、梳状零点的深度和音高都跟着它走,因为自己那把琴的录音就是这么表现的。
 - 音高以 Hz 定义,任何采样率下同一个音都准;滑音只重算延迟不动环路增益,音高过渡时音色不跳变。
-- 离线渲染器（`Renderer/main.swift`）做全音域校验:四空弦 ±0.2 音分、128 个音位解析法 0.00 音分、高音区自相关 ±0.5 音分,全部远在人耳可辨的约 ±5 音分之内。
+- 离线渲染器（`Renderer/main.swift`）做全音域校验:四空弦 ±0.2 音分、128 个音位解析法 0.00 音分、高音区自相关 ±0.5 音分,全部远在人耳可辨的约 ±5 音分之内。校验用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。
 - `PipaAudio/` 收录渲染器写出的 7 段 24-bit WAV:空弦、五声音阶、轮指、扫弦、推拉弦滑音、一段乐句、合成琴体脉冲响应。
 
 ### 贡献 6 · 第二种声音:乐器按实测的样子发声
@@ -842,11 +858,27 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 剩下的是最朴素的行为:打开才加载,模型在了就报就绪,第一个锚点该花多少就花多少。v2.18 的复位保留,因为它管的是落在哪里,不是到得多快
 - 相机移动时音乐不会暂停
 
+### v2.20 · 拨弦的力度,以及第二批录音（2026-12-08）
+
+- 录了四根空弦的轻、中、重三档力度各三拍,又录了同样四根弦在琴颈上的三个位置:比空弦高五度、十二度和两个八度。加上此前那几批,切分后一共 89 个音频文件、20 分钟,来自 13 份原始录音共 42 分钟。每个文件都是 48 kHz、24 bit、立体声,用报幕时间戳加能量包络自动切分,没有手工剪
+- 四个按弦位置落在一条很干净的阶梯上,四根弦完全一致:比空弦高五度、十二度和两个八度。报幕没报品号,位置是从录音里量出来的
+- 力度会改变音色,不只是改变音量,而引擎原先假设的是后者。子弦上轻拨和中拨的最强分音都在第四谐波,重拨却把它挪到第三谐波,第五和第六抬起来最多 13 dB。三档力度的音头几乎一样,之后才各自稳定成不同的频谱,所以差别在音本身,不在那一拨
+- 亮度、拨弦位置和梳状零点的深度,现在按弦、按力度档分别拟合,目标是音头后 0.15 到 0.50 秒那段稳定下来的部分。梳状零点跟亮度一样重要:它才是压住高次分音的东西,拨得重就把零点填浅。拨得重还会把弦拉紧,子弦约拉高四分之一音程、缠弦约八分之一,引擎现在也这么做
+- 拨得重同样会改变按弦音的衰减速度,而老规则的方向是反的:它让音变慢,实测却是比空弦高五度的音衰减快约 1.2 倍、十二度约 1.35 倍、两个八度约 1.6 倍。现在衰减速度跟把位的对数成正比而不是跟把位本身成正比,因为决定它的是弦的张力,不是还剩多长一段在响
+- 拟合器有一处缺陷值得记下来。衰减误差以 dB/s 计、却除以 10 归一,比谐波项弱了一个数量级,优化器等于可以随便放衰减参数,它最后停在了边界上。把衰减误差改成跟谐波误差同一量级后,缠弦拟合出的衰减从 40 秒降到 11.6 秒,渲染出的衰减率与实测相差不到 2 dB/s
+- 十一月和十二月两批录音的拨弦位置不一样,约 0.145 和 0.18 个发声音长,两套参数互相套不上:各自在自己那批数据上都更好。现在引擎用的是十二月那批,因为它是较近的演奏,而且同时带了力度层和按弦音。两批的房间底噪完全一致,所以差别出在演奏上,不在录音设置
+- 子弦原先带一个修正,直接覆盖环路滤波器,好让钢弦的 8-12 kHz 分音活下来。现在亮度是照着力度档拟合的、梳状零点也一起拟合,这个修正不再需要:对着录音量,它让子弦更差。现在四根弦都是零,子弦的亮度跟其他弦一样跟着力度走
+- 对着力度录音量,在音符稳定段的谐波列上,四根弦的加权谐波误差从 88.7 降到 42.0。两套参数各自在拟合它的那一批上更好:在 11 月那批上旧参数得 72.0、新参数得 84.5,所以引擎里用的是 12 月这批而不是 11 月那批。Swift 内核本身渲染后按同样口径量,单音是 63.1
+- 音名读数和 tuner 不受力度带来的音高变化影响,因为两者报的都是弹的那个音位,不是发出来的音高。所以拨得重时声音会比自己的标签偏高一点,真琴也是这样
+- 离线音准校验改用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。改完之后四空弦仍在 0.1 音分内,128 个音位仍是 0.00 音分
+
 ## 已知限制 / 待改进
 
-- 琴体滤波器与每弦环路参数已用自己的录音拟合,但只覆盖四根空弦、单一力度。高把位仍沿用通用模型。前 30 ms 的音头现在按拟合曲线走,但按弦音与高把位仍沿用空弦的那条形状
+- 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
 - 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。App 仍不播放采样音频:残余层是模型生成的噪声层,不是从录音里剪下的一段
+- 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下
+- 老弦依然最难拟合:第三、第九和第十三分音的残差最大到 20 dB,亮度、衰减、拨弦位置和梳状深度怎么组合都没能合上
 - 拟合出的空弦比平均律高 4 到 11 音分。App 把每根弦拉回它的音名,让读数、调音器与耳朵三者一致,因此实际发出的音高与拟合值相差不到半个半音
 - 扫描页第一个锚点仍然比后面的贵,近景细节是在第一次移动时才解码的。提前替它付账的做法试过几轮又都撤掉了,最后保留的是最朴素的行为
 - Bundle Identifier 现在是 `com.zehuiwu.electricpipa`,上架前换成你自己的团队标识

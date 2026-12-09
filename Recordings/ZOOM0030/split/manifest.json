@@ -1,0 +1,159 @@
+{
+  "source": "ZOOM0030/ZOOM0030_LR.WAV",
+  "sample_rate": 48000,
+  "channels": 2,
+  "bit_depth": 24,
+  "recording_settings": {
+    "microphone_distance_cm": 60,
+    "gain_knob": 4
+  },
+  "announcements": [
+    {
+      "start": 4.94,
+      "end": 5.69,
+      "text": "环境音"
+    },
+    {
+      "start": 24.62,
+      "end": 25.17,
+      "text": "扫弦"
+    },
+    {
+      "start": 86.42,
+      "end": 86.67,
+      "text": "拂"
+    }
+  ],
+  "split_rule": "room=9-24s; each sweep onset-0.30s to -60dBFS tail+0.50s; no normalisation",
+  "files": [
+    {
+      "file": "pipa01_room.wav",
+      "kind": "room",
+      "start": 9.0,
+      "end": 24.0,
+      "dur": 15.0,
+      "peak": 0.0004,
+      "rms": 8e-05
+    },
+    {
+      "file": "pipa01_sao_01.wav",
+      "kind": "sweep",
+      "technique": "扫弦",
+      "take": 1,
+      "onset": 26.6,
+      "start": 26.3,
+      "end": 29.96,
+      "dur": 3.66,
+      "peak": 0.2806,
+      "rms": 0.01452
+    },
+    {
+      "file": "pipa01_sao_02.wav",
+      "kind": "sweep",
+      "technique": "扫弦",
+      "take": 2,
+      "onset": 40.02,
+      "start": 39.72,
+      "end": 42.76,
+      "dur": 3.04,
+      "peak": 0.1963,
+      "rms": 0.00988
+    },
+    {
+      "file": "pipa01_sao_03.wav",
+      "kind": "sweep",
+      "technique": "扫弦",
+      "take": 3,
+      "onset": 50.98,
+      "start": 50.68,
+      "end": 54.2,
+      "dur": 3.52,
+      "peak": 0.2407,
+      "rms": 0.01331
+    },
+    {
+      "file": "pipa01_sao_04.wav",
+      "kind": "sweep",
+      "technique": "扫弦",
+      "take": 4,
+      "onset": 63.42,
+      "start": 63.12,
+      "end": 66.64,
+      "dur": 3.52,
+      "peak": 0.3115,
+      "rms": 0.01545
+    },
+    {
+      "file": "pipa01_sao_05.wav",
+      "kind": "sweep",
+      "technique": "扫弦",
+      "take": 5,
+      "onset": 73.32,
+      "start": 73.02,
+      "end": 76.42,
+      "dur": 3.4,
+      "peak": 0.3178,
+      "rms": 0.01903
+    },
+    {
+      "file": "pipa01_fu_01.wav",
+      "kind": "sweep",
+      "technique": "拂",
+      "take": 1,
+      "onset": 88.14,
+      "start": 87.84,
+      "end": 91.08,
+      "dur": 3.24,
+      "peak": 0.1829,
+      "rms": 0.0118
+    },
+    {
+      "file": "pipa01_fu_02.wav",
+      "kind": "sweep",
+      "technique": "拂",
+      "take": 2,
+      "onset": 100.4,
+      "start": 100.1,
+      "end": 103.64,
+      "dur": 3.54,
+      "peak": 0.2933,
+      "rms": 0.01951
+    },
+    {
+      "file": "pipa01_fu_03.wav",
+      "kind": "sweep",
+      "technique": "拂",
+      "take": 3,
+      "onset": 112.52,
+      "start": 112.22,
+      "end": 115.66,
+      "dur": 3.44,
+      "peak": 0.2622,
+      "rms": 0.01439
+    },
+    {
+      "file": "pipa01_fu_04.wav",
+      "kind": "sweep",
+      "technique": "拂",
+      "take": 4,
+      "onset": 125.24,
+      "start": 124.94,
+      "end": 127.98,
+      "dur": 3.04,
+      "peak": 0.2692,
+      "rms": 0.01553
+    },
+    {
+      "file": "pipa01_fu_05.wav",
+      "kind": "sweep",
+      "technique": "拂",
+      "take": 5,
+      "onset": 137.46,
+      "start": 137.16,
+      "end": 140.44,
+      "dur": 3.28,
+      "peak": 0.2573,
+      "rms": 0.01691
+    }
+  ]
+}
