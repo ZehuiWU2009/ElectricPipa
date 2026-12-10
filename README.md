@@ -442,6 +442,7 @@ Each round below was driven by something the previous round could not do. The fi
 - The setting is off by default. It is a comparison between two ways of reaching the same note, and the choice belongs to the player
 - Reading the recordings takes long enough to be felt on the main thread — twelve recordings of eight seconds each, and every one of them has to be measured before it can be played at the right pitch. The reading now happens in the background as soon as the engine exists, so turning the setting on is instant
 - The measurement of a recorded note is done in the time domain over the lags that matter. A transform would be faster in principle and was tried first, but the version that came out chose the wrong peak on notes whose second partial is the loudest, and a wrong pitch here means every recorded note plays out of tune
+- Eight experimental loudness layers came with the same package and are not in the app. They are the synthesised note spectrally shaped towards the recordings rather than a recording, and they switch between three levels with no interpolation between them. Whether they are worth having has to be settled on a device, with headphones and with the speaker. The files are kept under `Recordings/VelocityCandidates/` and are not published. The measurement behind the three positions, the verification numbers and the rest of this integration are written up in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
 
 ## Known Limitations / To Be Improved
 
@@ -899,6 +900,7 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 这个开关默认是关的。它是同一个音的两种到达方式的比较，该选哪个是演奏者的事
 - 读这些录音要花的时间在主线程上是能感觉到的：十二段各八秒，每一段都得先量出音高才能按对的音高播。所以读取改到后台，在引擎建好的时候就开始，开关一拨就生效
 - 录音的音高测量放在时域里做，只算用得上的那些滞后量。用变换原则上更快，先试过，但出来的版本在「二次分音最响」的音上会选错峰，而这里音高错了，每一个实录都会走音
+- 同一个包里另附的八段力度候选没进 App。它们是把合成音往录音的频谱上塑形的结果，不是录音，而且是三档硬切、档间没有插值。值不值得用，得在真机上拿耳机和扬声器都比过才算数。文件留在 `Recordings/VelocityCandidates/`，不随仓库发布。这次整合的来龙去脉、把位的测量依据和验证数据，记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
 
 ## 已知限制 / 待改进
 
