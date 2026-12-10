@@ -93,7 +93,6 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 - The four open strings also ship as a modal model measured from the takes: 44 to 90 partials per string, each with a fast and a slow decay, near-neighbour split pairs for the beating, a stereo gain and phase per partial, and a 1.5 s residual layer for the noise the partials cannot carry. Every number comes from fitting my own recordings; nothing in it is hand-tuned.
 - The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
 - A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
-- Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
 - The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ## Field Context · From 1983 to Differentiable Physical Modelling
@@ -434,20 +433,10 @@ Each round below was driven by something the previous round could not do. The fi
 - The note readout and the tuner are unchanged by the pitch that the force adds, because both report the position that was asked for rather than the pitch that came out of it. A hard strike therefore sounds a little sharp against its own label, which is what the instrument does as well
 - The offline tuning check now plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing. It still lands within 0.1 cents on the four open strings and 0.00 cents on all 128 positions
 
-### v2.21 · The recorded stopped notes (2026-12-10)
-
-- The app could reach a stopped note two ways before: the fitted model shifted up by the number of frets, which is a rule rather than a measurement, and nothing else. There are now real notes for three positions on each string, and they can be played instead
-- The recordings came with the positions labelled low, middle and high on the neck. Measured against the open string they come out a fifth, an octave and two octaves above it, on every string alike, which puts them on the fifth, the twelfth and the twenty-fourth fret. Each recording sits a few cents above the equal-tempered pitch of its fret, the way a finger a little to one side of the fret does, so it is stretched onto the pitch the app names when it plays — the same treatment the fitted open strings already get
-- The recordings are played inside the app's own render loop rather than through a separate player, so the mix goes through one path and the master gain applies to them as it does to everything else. A note that is already ringing keeps the tone it was struck with
-- The setting is off by default. It is a comparison between two ways of reaching the same note, and the choice belongs to the player
-- Reading the recordings takes long enough to be felt on the main thread — twelve recordings of eight seconds each, and every one of them has to be measured before it can be played at the right pitch. The reading now happens in the background as soon as the engine exists, so turning the setting on is instant
-- The measurement of a recorded note is done in the time domain over the lags that matter. A transform would be faster in principle and was tried first, but the version that came out chose the wrong peak on notes whose second partial is the loudest, and a wrong pitch here means every recorded note plays out of tune
-- Eight experimental loudness layers came with the same package and are not in the app. They are the synthesised note spectrally shaped towards the recordings rather than a recording, and they switch between three levels with no interpolation between them. Whether they are worth having has to be settled on a device, with headphones and with the speaker. The files are kept under `Recordings/VelocityCandidates/` and are not published. The measurement behind the three positions, the verification numbers and the rest of this integration are written up in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
-
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
-- The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The residual layer is a noise layer generated by the model, not a cut from a recording. The recorded stopped notes added in v2.21 cover three positions on each string, and every other position still follows the rule rather than a measurement
+- The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The app still plays no sampled audio: the residual is a noise layer generated by the model, not a cut from a recording
 - The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
 - The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
 - The fitted open strings sit 4 to 11 cents above equal temperament. The app pulls each one onto its note so the readout, the tuner and the ear agree, which means the pitch being played is a fraction of a semitone away from the fitted one
@@ -551,7 +540,6 @@ Source code of a personal project; discussion and learning welcome.
 - 四根空弦另有一套从录音量出来的模态模型:每弦 44 到 90 个分音,各带快慢两段衰减、邻近拍频对,逐分音有立体声增益与相位,再加一层 1.5 s 残余,承担分音装不下的那部分噪声。每个数都来自对我自己录音的拟合,没有手工调过的值
 - 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
 - 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
-- 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
 - 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ## 领域坐标 · 从 1983 到可微分物理建模
@@ -892,21 +880,11 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 音名读数和 tuner 不受力度带来的音高变化影响,因为两者报的都是弹的那个音位,不是发出来的音高。所以拨得重时声音会比自己的标签偏高一点,真琴也是这样
 - 离线音准校验改用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。改完之后四空弦仍在 0.1 音分内,128 个音位仍是 0.00 音分
 
-### v2.21 · 按弦的实录（2026-12-10）
-
-- 以前 App 到达按弦音只有一条路：把拟合好的模态模型按品数移调。那是规则，不是测量。现在每根弦有三个把位的实琴录音，可以换过来用
-- 录音里的把位标着低、中、高。对着空弦量下来，四根弦一致地分别是高五度、高八度、高两个八度，也就是第 5、12、24 个音位，在 App 里叫相五、品六、品十八。每段录音都比它那个品位的等律音高略高——手指落得稍偏就是这个样子——所以播放时会被拉回 App 报的那个音高，这跟拟合的空弦本来就在用的处理是一样的
-- 录音是在 App 自己的渲染循环里播的，不另开一路播放器：混音只走一条路，总增益对它们跟对别的声音一样。已经响着的音不会被改掉
-- 这个开关默认是关的。它是同一个音的两种到达方式的比较，该选哪个是演奏者的事
-- 读这些录音要花的时间在主线程上是能感觉到的：十二段各八秒，每一段都得先量出音高才能按对的音高播。所以读取改到后台，在引擎建好的时候就开始，开关一拨就生效
-- 录音的音高测量放在时域里做，只算用得上的那些滞后量。用变换原则上更快，先试过，但出来的版本在「二次分音最响」的音上会选错峰，而这里音高错了，每一个实录都会走音
-- 同一个包里另附的八段力度候选没进 App。它们是把合成音往录音的频谱上塑形的结果，不是录音，而且是三档硬切、档间没有插值。值不值得用，得在真机上拿耳机和扬声器都比过才算数。文件留在 `Recordings/VelocityCandidates/`，不随仓库发布。这次整合的来龙去脉、把位的测量依据和验证数据，记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
-
 ## 已知限制 / 待改进
 
 - 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
-- 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。残余层是模型生成的噪声层,不是从录音里剪下的一段。v2.21 加进来的按弦实录覆盖每根弦的三个把位,其余品位走的仍然是规则,不是测量
+- 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。App 仍不播放采样音频:残余层是模型生成的噪声层,不是从录音里剪下的一段
 - 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下
 - 老弦依然最难拟合:第三、第九和第十三分音的残差最大到 20 dB,亮度、衰减、拨弦位置和梳状深度怎么组合都没能合上
 - 拟合出的空弦比平均律高 4 到 11 音分。App 把每根弦拉回它的音名,让读数、调音器与耳朵三者一致,因此实际发出的音高与拟合值相差不到半个半音

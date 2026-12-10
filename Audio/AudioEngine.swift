@@ -71,15 +71,6 @@ final class AudioEngine: ObservableObject {
     private var kitModel: PipaKitModel?
     private var kitModelRate: Double = 0
 
-    /// The recorded stopped notes, read once in the background.
-    ///
-    /// Reading them takes long enough to be felt on the main thread: twelve
-    /// recordings of eight seconds each, and each one has to be measured before
-    /// it can be played at the right pitch. The reading starts as soon as the
-    /// engine exists, so that turning the setting on is instant.
-    private var recordedNotes: PipaRecordedNotes?
-    private var recordedNotesLoading = false
-
     /// Surfaced in the UI when the audio session refuses to start, so a silent
     /// instrument is never mistaken for a broken view.
     @Published var startupError: String?
@@ -107,22 +98,6 @@ final class AudioEngine: ObservableObject {
     @Published private(set) var activeModel: PipaSoundModel = .measured
     @Published private(set) var modelNote: String?
 
-    /// Whether the recorded stopped notes are played where a recording exists.
-    ///
-    /// The fitted model covers the four open strings. Above them the app used
-    /// to shift that model by the number of frets, which is a rule rather than
-    /// a measurement. The recordings are the real notes for one position on
-    /// each string, and this switch puts them in.
-    ///
-    /// Off by default, because it is a comparison between two ways of reaching
-    /// the same note and the choice belongs to the player.
-    @Published var usesRecordedFrettedNotes: Bool = false {
-        didSet {
-            guard usesRecordedFrettedNotes != oldValue else { return }
-            DispatchQueue.main.async { [weak self] in self?.rebuild() }
-        }
-    }
-
     /// Block-based notification observers unregister themselves the moment
     /// their token is released. The first version discarded both tokens, so
     /// neither the interruption nor the route hook ever fired and an engine
@@ -142,7 +117,6 @@ final class AudioEngine: ObservableObject {
 
     init() {
         configureSession()
-        loadRecordedNotesInBackground()
         // The system can stop AVAudioEngine behind our back: an incoming call,
         // Siri, another app taking the session, or the app going to the
         // background. The notification block is not MainActor-isolated, so
@@ -373,47 +347,12 @@ final class AudioEngine: ObservableObject {
         }
         if let model = loadKitModel(sampleRate: sampleRate) {
             activeModel = .measured
-            let synth = PipaKitSynth(model: model, sampleRate: sampleRate)
-            // The recorded stopped notes were read in the background when the
-            // engine was made. If they have not arrived yet, the setting waits
-            // for them rather than blocking the main thread here.
-            if usesRecordedFrettedNotes {
-                if let notes = recordedNotes {
-                    synth.attachRecordedNotes(notes)
-                } else {
-                    modelNote = "按弦实录还在读取，稍后再开一次即可"
-                }
-            }
-            synth.usesRecordedFrettedNotes = usesRecordedFrettedNotes
-            return PipaAudioCore(sampleRate: sampleRate, synth: synth)
+            modelNote = nil
+            return PipaAudioCore(sampleRate: sampleRate,
+                                 synth: PipaKitSynth(model: model, sampleRate: sampleRate))
         }
         activeModel = .waveguide
         return PipaAudioCore(sampleRate: sampleRate, bodySizeScale: 1.0)
-    }
-
-    /// Read the recorded stopped notes away from the main thread.
-    ///
-    /// The reading is a few hundred megabytes of audio and a measurement of
-    /// every note, which is far too much to do while the view is waiting.
-    private func loadRecordedNotesInBackground() {
-        guard !recordedNotesLoading, recordedNotes == nil else { return }
-        recordedNotesLoading = true
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            let notes = PipaRecordedNotes()
-            let count = notes.load()
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.recordedNotesLoading = false
-                if count > 0 {
-                    self.recordedNotes = notes
-                    // If the setting is already on, the kernel has to be built
-                    // again so that it can use them.
-                    if self.usesRecordedFrettedNotes {
-                        self.rebuild()
-                    }
-                }
-            }
-        }
     }
 
     private func loadKitModel(sampleRate: Double) -> PipaKitModel? {
