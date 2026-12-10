@@ -134,7 +134,8 @@ for stringIndex in 0..<4 {
         }
         let synth = PipaKitSynth(model: model, sampleRate: sampleRate)
         var modelSamples = [Float](repeating: 0, count: Int(2.5 * sampleRate))
-        synth.pluck(string: stringIndex, fret: fret, velocity: 0.9, position: 0.5)
+        synth.pluck(string: stringIndex, fret: fret, velocity: 0.9,
+                    position: PipaKitSynth.fittedPluckPosition[stringIndex])
         var frameIndex = 0
         while frameIndex < modelSamples.count {
             modelSamples[frameIndex] = synth.renderFrame().left
