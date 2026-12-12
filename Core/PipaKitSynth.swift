@@ -25,6 +25,46 @@ final class PipaKitSynth: PipaSoundEngine {
     /// 0.5 is passed through untouched.
     static let fittedPluckPosition: [Double] = [0.263, 0.129, 0.114, 0.306]
 
+    /// The stopped positions that were recorded, and the fret each one stands
+    /// in for.
+    ///
+    /// The recordings came with the positions labelled low, middle and high
+    /// on the neck. Measured against the open string they come out a fifth,
+    /// an octave and two octaves above it, on every string alike, which puts
+    /// them on the fifth, the twelfth and the twenty-fourth fret.
+    ///
+    /// Each recording sits a few cents above the equal-tempered pitch of its
+    /// fret, the way a finger a little to one side of the fret does, so the
+    /// recording is stretched onto the pitch the app names when it plays.
+    static let recordedFretForPosition: [PipaRecordedNotes.Position: Int] = [
+        .low: 5, .mid: 12, .high: 24
+    ]
+
+    /// The recorded notes, when they have been loaded.
+    private var recordedNotes: PipaRecordedNotes?
+
+    /// The recorded notes being played.
+    private var recordedPlayer: PipaRecordedPlayer?
+
+    /// Whether the recorded stopped notes are used instead of the shifted
+    /// model where a recording exists.
+    ///
+    /// Off by default: the recordings are an addition to what the app could
+    /// already do, and the switch lets the two be compared on the same
+    /// instrument.
+    /// Decided by the main thread when the engine is rebuilt. The player's
+    /// voice list belongs to the render thread; stopping it from here would
+    /// mutate that list from the main thread while the IO thread was reading
+    /// it. A rebuild makes a fresh kernel instead, which is where the switch
+    /// takes effect.
+    var usesRecordedFrettedNotes: Bool = false
+
+    /// How many recorded notes were loaded, for the settings row.
+    private(set) var recordedNoteCount: Int = 0
+
+    /// Why the recorded notes are missing, when they are.
+    private(set) var recordedNoteError: String?
+
     let sampleRate: Double
     private let model: PipaKitModel
     private var voices: [PipaKitVoice]
@@ -82,9 +122,65 @@ final class PipaKitSynth: PipaSoundEngine {
         guard voices.indices.contains(string) else { return }
         diagnosticPluckCount += 1
         let clampedFret = max(0, fret)
+
+        // A recording exists for three of the stopped positions. Where there is
+        // one, it is the real note and it plays instead of the shifted model.
+        // Anywhere else the model is shifted, which is what the app has always
+        // done and is still a rule rather than a measurement.
+        if usesRecordedFrettedNotes,
+           let recorded = recordedPosition(for: clampedFret),
+           let player = recordedPlayer {
+            // The recording was taken a few cents away from where the app puts
+            // the note, so it is stretched onto the pitch the app names.
+            let ratio = recordedPitchRatio(string: string, fret: clampedFret, position: recorded)
+            // Only give the note to the recording when it actually started a
+            // voice. Otherwise fall through to the model rather than leaving
+            // the player silent.
+            if player.pluck(string: string, position: recorded, velocity: velocity,
+                            pitchRatio: ratio) {
+                exciteOthers(string: string, velocity: velocity)
+                return
+            }
+        }
+
         let shift = tuningShift[string] * pow(2.0, Double(clampedFret) / 12.0)
         voices[string].start(shift: shift, velocity: velocity, position: position, tilt: tilt)
         exciteOthers(string: string, velocity: velocity)
+    }
+
+    /// The recorded position that a fret lands on, if there is one.
+    private func recordedPosition(for fret: Int) -> PipaRecordedNotes.Position? {
+        for (position, recordedFret) in Self.recordedFretForPosition where recordedFret == fret {
+            return position
+        }
+        return nil
+    }
+
+    /// How much a recording has to be stretched to reach the pitch the app
+    /// names for a fret.
+    ///
+    /// The recording was made by a finger at a place on the string, not at a
+    /// fret, so it sits a few cents away from the equal-tempered pitch the
+    /// app plays and shows. Playing it as it was would put the note out of
+    /// tune against the readout and against the tuner.
+    private func recordedPitchRatio(string: Int, fret: Int, position: PipaRecordedNotes.Position) -> Double {
+        guard let notes = recordedNotes,
+              let note = notes.note(string: string, position: position),
+              note.frequency > 0 else { return 1.0 }
+        let target = PipaTuning.frequency(string: string, fret: fret)
+        guard target > 0 else { return 1.0 }
+        return target / note.frequency
+    }
+
+    /// Take the recorded stopped notes, which were read elsewhere.
+    ///
+    /// The reading is done away from the main thread, because it is a few
+    /// hundred megabytes of audio and a measurement of every note.
+    func attachRecordedNotes(_ notes: PipaRecordedNotes) {
+        recordedNotes = notes
+        recordedPlayer = PipaRecordedPlayer(notes: notes)
+        recordedNoteCount = notes.loadedCount
+        recordedNoteError = notes.loadError
     }
 
     /// A strike reaches the other three strings through the bridge.
@@ -114,6 +210,7 @@ final class PipaKitSynth: PipaSoundEngine {
             voices[index].damp()
             resonators[index].damp()
         }
+        recordedPlayer?.dampAll()
     }
 
     /// The brightness control becomes a spectral tilt. The fitted tone is the
@@ -142,6 +239,13 @@ final class PipaKitSynth: PipaSoundEngine {
             let sympathetic = resonators[index].renderSample()
             left += sympathetic
             right += sympathetic
+        }
+        // The recorded notes are mixed in at the same place as the model, so
+        // that the master gain applies to them the same way.
+        if let recordedPlayer {
+            let frame = recordedPlayer.renderFrame()
+            left += frame.left
+            right += frame.right
         }
         return PipaFrame(left: left * masterGain, right: right * masterGain)
     }

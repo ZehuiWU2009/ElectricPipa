@@ -93,6 +93,7 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 - The four open strings also ship as a modal model measured from the takes: 44 to 90 partials per string, each with a fast and a slow decay, near-neighbour split pairs for the beating, a stereo gain and phase per partial, and a 1.5 s residual layer for the noise the partials cannot carry. Every number comes from fitting my own recordings; nothing in it is hand-tuned.
 - The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
 - A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
+- Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
 - The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ## Field Context · From 1983 to Differentiable Physical Modelling
@@ -123,7 +124,7 @@ flowchart TB
     end
     subgraph AUDIO ["Audio render thread"]
         Q["SPSC event queue<br/>lock-free, sample-accurate"]
-        M["PipaKitSynth<br/>measured modal model (default)"]
+        M["PipaKitSynth<br/>measured modal model (default)<br/>recorded stopped notes (optional)"]
         S1["PipaString × 4<br/>digital waveguide"]
         B["PipaBody<br/>five peaking resonances"]
         G["master gain"]
@@ -146,6 +147,7 @@ flowchart TB
 | Event queue | Lock-free SPSC ring buffer, sample-accurate scheduling | `Audio/AudioEngine.swift` (`PipaAudioCore`) |
 | Sound model | Both models implement one interface, chosen when the engine is built | `Core/PipaSoundEngine.swift` |
 | Measured string model | Partials, split pairs and residual of the four open strings, fitted from the takes; which note is played comes from scaling the partial stack | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
+| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names; the open strings keep the fitted model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
 | String model | Digital waveguide, loop low-pass, all-pass fractional delay | `Core/PipaString.swift` |
 | Body | Five peaking resonances, commuted synthesis | `Core/PipaBody.swift` |
 | Four-string engine | Per-string timbre gradient, technique scheduling | `Core/PipaSynth.swift` |
@@ -158,6 +160,7 @@ flowchart TB
 | Viewing page | A rotatable, pinch-zoomable 3D Pipa for looking at the instrument: front and back are textured from photos of the real instrument, the side shows the rib band. Eleven named parts across the three faces, each with a bilingual note on the craft and the culture behind it. Tapping a highlight reveals the name, tapping the name opens the note | `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift` |
 | Playing board | A 2D photo board with four strings, six xiang and twenty-five frets; touch anywhere near a string and the nearest stop sounds, drag across the strings to strum | `App/FretboardView.swift`, `App/PipaGeometry.swift` |
 | Technique buttons | Strum up (fu), strum down (sao), tremolo (lun), tan-tiao (弹挑) and damping, each triggering on the sample-accurate event queue |
+| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the shifted model. The open strings and every other position keep the fitted model, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
 | Timbre and volume | Brightness slider moves the loop low-pass of all four strings; volume slider moves master gain. Both take effect on the next rendered sample |
 | Offline renderer | Command-line tool that verifies tuning across the whole range and writes the seven demo WAV pieces |
 | Real-time safety | Lock-free event queue, allocation-free render thread, deterministic excitation source |
@@ -184,6 +187,9 @@ ElectricPipa/
 │   ├── PipaKitModel.swift    # Modal model measured from the takes: decoding and validation
 │   ├── PipaKitVoice.swift    # One note: partials, split pairs, residual, pluck weighting, damping
 │   ├── PipaKitSynth.swift    # Four measured voices, bridge coupling, stereo mix
+│   ├── PipaRecordedNotes.swift # Reads the measured stopped notes and measures their pitch
+│   ├── PipaRecordedPlayer.swift # Plays a recorded note at the pitch the app names
+│   ├── RecordedNotes/        # The measured stopped notes and their provenance
 │   ├── KitResources/         # model.json and the four residual layers (ElectricPipaKit 1.0.0)
 │   └── WavFile.swift         # 24-bit WAV reading and writing
 ├── Audio/
@@ -207,8 +213,13 @@ ElectricPipa/
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
 │   ├── prepare_back_asset.py
+│   ├── verify-recorded-pitch.swift # Checks the measured pitch of the recorded notes
+│   ├── verify-recorded-playback.swift # Checks the pitch after the note is stretched
+│   ├── render-recorded-compare.swift # Renders the recorded and the model path side by side
 │   └── fit/                  # Per-string and body fit from measured harmonics
+├── Docs/                     # Maps and figures of the instrument and the recordings
 ├── Recordings/               # Recording protocol, session notes and fitted parameters
+├── INTEGRATION_2026-12-10.md # The write-up of the recorded stopped notes
 ├── Renderer/
 │   └── main.swift            # Offline renderer, tuning verification, demo WAV output
 ├── PipaAudio/                # Written by the renderer when it runs
@@ -433,10 +444,32 @@ Each round below was driven by something the previous round could not do. The fi
 - The note readout and the tuner are unchanged by the pitch that the force adds, because both report the position that was asked for rather than the pitch that came out of it. A hard strike therefore sounds a little sharp against its own label, which is what the instrument does as well
 - The offline tuning check now plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing. It still lands within 0.1 cents on the four open strings and 0.00 cents on all 128 positions
 
+### v2.21 · The recorded stopped notes (2026-12-10)
+
+- The app could reach a stopped note two ways before: the fitted model shifted up by the number of frets, which is a rule rather than a measurement, and nothing else. There are now real notes for three positions on each string, and they can be played instead
+- The recordings came with the positions labelled low, middle and high on the neck. Measured against the open string they come out a fifth, an octave and two octaves above it, on every string alike, which puts them on the fifth, the twelfth and the twenty-fourth fret. Each recording sits a few cents above the equal-tempered pitch of its fret, the way a finger a little to one side of the fret does, so it is stretched onto the pitch the app names when it plays — the same treatment the fitted open strings already get
+- The recordings are played inside the app's own render loop rather than through a separate player, so the mix goes through one path and the master gain applies to them as it does to everything else. A note that is already ringing keeps the tone it was struck with
+- The setting is off by default. It is a comparison between two ways of reaching the same note, and the choice belongs to the player
+- Reading the recordings takes long enough to be felt on the main thread — twelve recordings of eight seconds each, and every one of them has to be measured before it can be played at the right pitch. The reading now happens in the background as soon as the engine exists, so turning the setting on is instant
+- The measurement of a recorded note is done in the time domain over the lags that matter. A transform would be faster in principle and was tried first, but the version that came out chose the wrong peak on notes whose second partial is the loudest, and a wrong pitch here means every recorded note plays out of tune
+- Eight experimental loudness layers came with the same package and are not in the app. They are the synthesised note spectrally shaped towards the recordings rather than a recording, and they switch between three levels with no interpolation between them. Whether they are worth having has to be settled on a device, with headphones and with the speaker. The files are kept under `Recordings/VelocityCandidates/` and are not published. The measurement behind the three positions, the verification numbers and the rest of this integration are written up in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
+
+### v2.22 · The recorded notes that sound, and what sits next to them (2026-12-12)
+
+- Turning the setting on made the three recorded positions silent, and the cause was mine: the player carried its own on/off flag and nothing ever set it, so the note took the recorded path, found nothing to play and stayed quiet. There is one switch now, held by the synthesiser, and a position without a recording falls back to the model instead of going silent
+- A note that had been ringing for about four seconds used to stop the app. The playhead advanced in single samples while the interpolation read the buffer as if those samples were frames, so it ran off the end of the recording. Both are counted in the same unit now, and a recorded note can ring for as long as it likes
+- Reading a recording no longer allocates or locks on the audio thread: the note is taken straight out of its slot by index, and there is only one take of each position to choose from
+- With that fixed the seam became audible, and it can be measured instead of guessed. On the middle string the model path has no fundamental in the octave positions: 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth. The recording carries it at the level of the strongest partial. The model was fitted on the open strings, where the fundamental is the strongest thing there is, so scaling the stack up for a stopped note leaves that note without its own base
+- That is why the three recorded positions sound like a different instrument from the notes around them, and why the gap is one of kind rather than of amount. The way out is more anchors: six positions spaced three semitones apart, each one stretched over its neighbours, so the recorded timbre holds everywhere instead of only at three points
+- The three that exist are the fifth, the twelfth and the twenty-fourth position — xiang five, pin six, pin eighteen. The ones still to record are pin three, pin twelve and pin twenty-two, which are the ninth, the eighteenth and the twenty-eighth position. The map is drawn on the front photo of the instrument in [`Docs/recording-anchors.png`](Docs/recording-anchors.png)
+- Before recording anything, the cheap test comes first: let each anchor stretch over its neighbours and listen to whether the seam closes. If it does, the gap is only about how many anchors there are; if it does not, more recordings will not fix it and the problem is somewhere else
+- The write-up of the integration, the measurement behind the three positions and the verification numbers are in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
-- The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The app still plays no sampled audio: the residual is a noise layer generated by the model, not a cut from a recording
+- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth, because the model was fitted on the open strings where the fundamental is the strongest part. Until the anchors cover the range, the instrument sounds like two of itself at the seams. The plan is six anchor positions instead of three; three are recorded and three are still to be
+- The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The residual layer is a noise layer generated by the model, not a cut from a recording. The recorded stopped notes added in v2.21 cover three positions on each string, and every other position still follows the rule rather than a measurement
 - The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
 - The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
 - The fitted open strings sit 4 to 11 cents above equal temperament. The app pulls each one onto its note so the readout, the tuner and the ear agree, which means the pitch being played is a fraction of a semitone away from the fitted one
@@ -540,6 +573,7 @@ Source code of a personal project; discussion and learning welcome.
 - 四根空弦另有一套从录音量出来的模态模型:每弦 44 到 90 个分音,各带快慢两段衰减、邻近拍频对,逐分音有立体声增益与相位,再加一层 1.5 s 残余,承担分音装不下的那部分噪声。每个数都来自对我自己录音的拟合,没有手工调过的值
 - 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
 - 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
+- 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
 - 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ## 领域坐标 · 从 1983 到可微分物理建模
@@ -570,7 +604,7 @@ flowchart TB
     end
     subgraph AUDIO ["音频渲染线程"]
         Q["SPSC 事件队列<br/>无锁、样本精度"]
-        M["PipaKitSynth<br/>实测模态模型（默认）"]
+        M["PipaKitSynth<br/>实测模态模型（默认）<br/>按弦实录（可选）"]
         S1["PipaString × 4<br/>数字波导"]
         B["PipaBody<br/>五个共振峰"]
         G["总增益"]
@@ -593,6 +627,7 @@ flowchart TB
 | 事件队列 | 无锁 SPSC 环形缓冲,样本精度调度 | `Audio/AudioEngine.swift`（`PipaAudioCore`） |
 | 音源 | 两套模型实现同一个接口,启动时选一套 | `Core/PipaSoundEngine.swift` |
 | 实测弦模型 | 四空弦的分音、拍频对与残余,拟合自录音;按音位整体缩放分音组 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
+| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;空弦仍用拟合模型 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
 | 弦模型 | 数字波导、环路低通、全通分数延迟 | `Core/PipaString.swift` |
 | 琴体 | 五个共振峰、Commuted Synthesis | `Core/PipaBody.swift` |
 | 四弦引擎 | 分弦音色梯度、技法调度 | `Core/PipaSynth.swift` |
@@ -605,6 +640,7 @@ flowchart TB
 | 观琴页 | 可旋转、可双指缩放的 3D 琵琶,正反面用真琴照片贴图,侧面显示面板与背板之间的肋板带。三面共 11 个部位,每个配一段讲工艺与文化的中英介绍;点亮后先出部位名称,再点名称展开介绍 | `App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift` |
 | 演奏琴面 | 2D 照片指板,四根带垂度的弦、六相二十五品;弦附近任意位置按下发最近音位,横划四弦扫弦 | `App/FretboardView.swift`、`App/PipaGeometry.swift` |
 | 技法按钮 | 拂弦、扫弦、轮指、弹挑、止音,全部走样本精度事件队列 |
+| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是把模型移调过去。空弦和其余音位仍走拟合模型,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
 | 音色与音量 | 明暗滑块统一移动四弦环路低通,音量滑块移动总增益,都在下一个渲染样本生效 |
 | 离线渲染器 | 命令行工具,做全音域音准校验并写出 7 段演示 WAV |
 | 实时安全 | 无锁事件队列、渲染线程零分配、确定性激励源 |
@@ -631,6 +667,9 @@ ElectricPipa/
 │   ├── PipaKitModel.swift    # 实测模态模型的解码与合法性检查
 │   ├── PipaKitVoice.swift    # 一个音:分音、拍频对、残余、拨弦加权、止音淡出
 │   ├── PipaKitSynth.swift    # 四路实测声部、琴码耦合、立体声混音
+│   ├── PipaRecordedNotes.swift # 读取按弦实录并测量它们的音高
+│   ├── PipaRecordedPlayer.swift # 把一段实录播到 App 报的那个音高上
+│   ├── RecordedNotes/        # 按弦实录与其来源记录
 │   ├── KitResources/         # model.json 与四条残余层（ElectricPipaKit 1.0.0）
 │   └── WavFile.swift         # 24-bit WAV 读写
 ├── Audio/
@@ -654,8 +693,13 @@ ElectricPipa/
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
 │   ├── prepare_back_asset.py
+│   ├── verify-recorded-pitch.swift # 校验实录音高的测量
+│   ├── verify-recorded-playback.swift # 校验拉伸之后播放出来的音高
+│   ├── render-recorded-compare.swift # 把实录与模型两条路并排渲出来
 │   └── fit/                  # 逐谐波拟合琴弦与琴体参数
+├── Docs/                     # 乐器与录音的图示
 ├── Recordings/               # 采集协议、录音记录与拟合参数表
+├── INTEGRATION_2026-12-10.md # 按弦实录这次整合的变更说明
 ├── Renderer/
 │   └── main.swift            # 离线渲染器、音准校验、演示 WAV 输出
 ├── PipaAudio/                # 渲染器运行时写出
@@ -880,11 +924,33 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 音名读数和 tuner 不受力度带来的音高变化影响,因为两者报的都是弹的那个音位,不是发出来的音高。所以拨得重时声音会比自己的标签偏高一点,真琴也是这样
 - 离线音准校验改用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。改完之后四空弦仍在 0.1 音分内,128 个音位仍是 0.00 音分
 
+### v2.21 · 按弦的实录（2026-12-10）
+
+- 以前 App 到达按弦音只有一条路：把拟合好的模态模型按品数移调。那是规则，不是测量。现在每根弦有三个把位的实琴录音，可以换过来用
+- 录音里的把位标着低、中、高。对着空弦量下来，四根弦一致地分别是高五度、高八度、高两个八度，也就是第 5、12、24 个音位，在 App 里叫相五、品六、品十八。每段录音都比它那个品位的等律音高略高——手指落得稍偏就是这个样子——所以播放时会被拉回 App 报的那个音高，这跟拟合的空弦本来就在用的处理是一样的
+- 录音是在 App 自己的渲染循环里播的，不另开一路播放器：混音只走一条路，总增益对它们跟对别的声音一样。已经响着的音不会被改掉
+- 这个开关默认是关的。它是同一个音的两种到达方式的比较，该选哪个是演奏者的事
+- 读这些录音要花的时间在主线程上是能感觉到的：十二段各八秒，每一段都得先量出音高才能按对的音高播。所以读取改到后台，在引擎建好的时候就开始，开关一拨就生效
+- 录音的音高测量放在时域里做，只算用得上的那些滞后量。用变换原则上更快，先试过，但出来的版本在「二次分音最响」的音上会选错峰，而这里音高错了，每一个实录都会走音
+- 同一个包里另附的八段力度候选没进 App。它们是把合成音往录音的频谱上塑形的结果，不是录音，而且是三档硬切、档间没有插值。值不值得用，得在真机上拿耳机和扬声器都比过才算数。文件留在 `Recordings/VelocityCandidates/`，不随仓库发布。这次整合的来龙去脉、把位的测量依据和验证数据，记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
+
+### v2.22 · 录得出声的按弦音,以及它旁边的品位（2026-12-12）
+
+- 打开开关,那三个按弦位反而没声音,原因在我:播放器自己带了一个开关,却从来没人把它打开,于是音走了实录这条路、发现没东西可播,就哑了。现在只有一个开关,归合成器管;某个音位没有录音就退回模型,不会静默
+- 一个响了大约四秒的音以前会把 App 打断。播放头按单样本推进,插值却把缓冲当帧号去读,于是读到了录音末尾之外。两个数现在用同一个单位,实录想响多久都行
+- 读录音不再在音频线程上分配内存、也不再加锁:按索引直接从槽里取出那一段,而且每个把位只有一遍录音可选
+- 修好之后,接缝听得出来了,而且能量出来而不是猜出来。中弦上,模型那一条路在高把位根本没有基频:第二十四音位比它自己最强的分音低 53 dB,第十二音位低 71 dB;实录里基频就在最强分音那一级。模型是在空弦上拟合的,空弦上基频本就是最强的东西,把整组分音按品数往上缩放,就把这个音的底子缩掉了
+- 这就是为什么那三个实录把位听着像另一件乐器,为什么差距是质变而不是量变。出路是加锚点:六个位置,每相邻三个半音一个,每个锚点自己拉过去覆盖邻居,实录的音色就处处都在,而不只在三个点上
+- 已经有了的是第五、第十二、第二十四个音位,也就是相五、品六、品十八;还要补的是品三、品十二、品二十二,即第九、第十八、第二十八个音位。位置图画在真琴正面照上,见 [`Docs/recording-anchors.png`](Docs/recording-anchors.png)
+- 补录之前先做那个便宜试验:让每个锚点拉过去覆盖邻居,听接缝会不会合上。合上了,差距就只是锚点多少的问题;合不上,再多录也补不上,问题在别处
+- 这次整合的来龙去脉、三个把位的测量依据和验证数据,记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
+
 ## 已知限制 / 待改进
 
 - 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
+- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB,因为模型是在空弦上拟合的,那里基频就是最强的部分。锚点铺满之前,琴在接缝处听着像两个自己。计划是六个锚点而不是三个,现在录了三个,还要三个
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
-- 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。App 仍不播放采样音频:残余层是模型生成的噪声层,不是从录音里剪下的一段
+- 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。残余层是模型生成的噪声层,不是从录音里剪下的一段。v2.21 加进来的按弦实录覆盖每根弦的三个把位,其余品位走的仍然是规则,不是测量
 - 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下
 - 老弦依然最难拟合:第三、第九和第十三分音的残差最大到 20 dB,亮度、衰减、拨弦位置和梳状深度怎么组合都没能合上
 - 拟合出的空弦比平均律高 4 到 11 音分。App 把每根弦拉回它的音名,让读数、调音器与耳朵三者一致,因此实际发出的音高与拟合值相差不到半个半音
