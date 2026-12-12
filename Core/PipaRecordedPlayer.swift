@@ -18,7 +18,13 @@ private struct RecordedVoice {
     /// The samples, interleaved.
     let samples: [Float]
 
-    /// How many frames are left to play.
+    /// How many frames of the recording are still to be played.
+    ///
+    /// This counts frames of audio, not frames of output, because a note that
+    /// is stretched runs at a different rate: the note ends when the recording
+    /// ends, not after a fixed number of output frames. A fixed counter would
+    /// cut the tail off early on a stretched-up note and cut it short on a
+    /// stretched-down one.
     var remaining: Int
 
     /// Where the play head is in the samples, counted in single samples: two
@@ -40,6 +46,25 @@ final class PipaRecordedPlayer {
     /// once and a tremolo wants more, but every voice holds eight seconds of
     /// audio, so the count has to stay small.
     static let voiceCount = 6
+
+    /// A trim for each recording, so that a recorded note sits at the level the
+    /// model puts the same note at.
+    ///
+    /// Measured against the model path at the same note and the same force,
+    /// the recordings came out anywhere between 4 dB quieter and 8 dB louder,
+    /// a spread of 12.6 dB. Left alone the seam between the two ways of
+    /// reaching a note was loudness as much as timbre. The largest trim is on
+    /// the top position of the first string, where the take is simply quiet;
+    /// the room noise in these takes sits 39 to 56 dB below the note, so
+    /// raising it by that much does not bring the noise up with it.
+    ///
+    /// Indexed by the engine's string, then by position: low, middle, high.
+    private static let levelTrim: [[Double]] = [
+        [1.56, 1.53, 3.99],   // 缠弦
+        [1.16, 0.93, 1.20],   // 老弦
+        [1.52, 1.29, 1.73],   // 中弦
+        [1.94, 2.21, 1.29],   // 子弦
+    ]
 
     private var voices: [RecordedVoice?]
 
@@ -68,7 +93,8 @@ final class PipaRecordedPlayer {
     func pluck(string: Int, position: PipaRecordedNotes.Position, velocity: Double,
                pitchRatio: Double = 1.0) -> Bool {
         guard let note = notes.next(string: string, position: position) else { return false }
-        let level = Float(min(max(velocity, 0), 1))
+        let trim = Self.levelTrim.indices.contains(string) ? Self.levelTrim[string][position.rawValue] : 1.0
+        let level = Float(min(max(velocity, 0), 1)) * Float(trim)
         let rate = Float(min(max(pitchRatio, 0.5), 2.0))
 
         // Take the voice that has been playing longest, so that a fast passage
@@ -110,11 +136,15 @@ final class PipaRecordedPlayer {
             // two octaves high and then trapped at the end of the array.
             let playhead = voice.position / 2.0
             let frameCount = voice.samples.count / 2
-            guard voice.remaining > 0, playhead >= 0, playhead + 2 < Double(frameCount) else {
+            // The note ends when the recording ends. The rate decides how long
+            // that takes in wall-clock time, so a note stretched down rings
+            // longer, the way a slowed recording does.
+            guard playhead >= 0, playhead + 2 < Double(frameCount) else {
                 voices[index] = nil
                 continue
             }
             let at = Int(playhead)
+            voice.remaining = frameCount - at
             // Four-point interpolation. The recording is played at a slightly
             // different rate from the one it was taken at, and a linear
             // interpolation of that leaves the note a few cents off its own

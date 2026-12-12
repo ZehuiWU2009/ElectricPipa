@@ -40,6 +40,15 @@ final class PipaKitSynth: PipaSoundEngine {
         .low: 5, .mid: 12, .high: 24
     ]
 
+    /// The same three recordings in the order they sit on the neck.
+    ///
+    /// A dictionary does not keep its order, and a fret exactly between two
+    /// recordings has to pick one of them the same way every time the app is
+    /// launched. This list does.
+    static let recordedAnchors: [(fret: Int, position: PipaRecordedNotes.Position)] = [
+        (5, .low), (12, .mid), (24, .high)
+    ]
+
     /// The recorded notes, when they have been loaded.
     private var recordedNotes: PipaRecordedNotes?
 
@@ -148,12 +157,33 @@ final class PipaKitSynth: PipaSoundEngine {
         exciteOthers(string: string, velocity: velocity)
     }
 
+    /// How many semitones a recording reaches out from the position it was
+    /// taken at.
+    ///
+    /// A recording stretched by up to five semitones keeps its timbre, so three
+    /// recordings can cover almost the whole range instead of three points in
+    /// it. The stretch is done by resampling, so only the pitch moves. At five
+    /// semitones the model is left with three positions of its own; the two
+    /// recordings that would close them are the ones still to be recorded.
+    static let recordedCoverage = 5
+
     /// The recorded position that a fret lands on, if there is one.
+    ///
+    /// The three recordings sit on the fifth, the twelfth and the twenty-fourth
+    /// position. A fret within three semitones of one of them is played from
+    /// that recording, stretched onto the pitch the app names, so the recorded
+    /// timbre holds across the range rather than only at three points in it.
     private func recordedPosition(for fret: Int) -> PipaRecordedNotes.Position? {
-        for (position, recordedFret) in Self.recordedFretForPosition where recordedFret == fret {
-            return position
+        guard fret > 0 else { return nil }
+        var best: (position: PipaRecordedNotes.Position, distance: Int)?
+        for anchor in Self.recordedAnchors {
+            let distance = abs(anchor.fret - fret)
+            guard distance <= Self.recordedCoverage else { continue }
+            if best == nil || distance < best!.distance {
+                best = (anchor.position, distance)
+            }
         }
-        return nil
+        return best?.position
     }
 
     /// How much a recording has to be stretched to reach the pitch the app

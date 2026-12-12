@@ -94,6 +94,11 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 - The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
 - A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
 - Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
+- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording now, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
+- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
+- What the measurement also showed is that the recordings do not all carry a fundamental: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model path carries none either, because the open-string takes it was fitted on do not have one — a microphone close to the soundboard hears the panel's own range well and a string's low fundamental poorly. So the two paths agree where the recording is thin and differ most where the recording is full, and at the seams it is the model that is thin, not the recording
+- Every position was checked by rendering all 128 of them through the app's own kernel and matching each rendered note against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
+- Reading a recording on the audio thread allocates nothing and takes no lock: the note is taken straight out of its slot by index, and the three anchors are kept in a fixed order so a fret exactly between two of them picks the same one every launch
 - The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ## Field Context · From 1983 to Differentiable Physical Modelling
@@ -465,10 +470,24 @@ Each round below was driven by something the previous round could not do. The fi
 - Before recording anything, the cheap test comes first: let each anchor stretch over its neighbours and listen to whether the seam closes. If it does, the gap is only about how many anchors there are; if it does not, more recordings will not fix it and the problem is somewhere else
 - The write-up of the integration, the measurement behind the three positions and the verification numbers are in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
 
+### v2.23 · Three recordings, twenty-eight positions (2026-12-12)
+
+- The three recordings used to answer for three positions and nothing else. A recording stretched by up to five semitones keeps its timbre, so each of them now answers for its neighbours as well: the fifth covers the first to the tenth, the twelfth the seventh to the seventeenth, the twenty-fourth the nineteenth to the twenty-ninth. Twenty-eight of the thirty-one stopped positions are played from a recording now. The recordings used to be islands with a model note on either side; they are now stretches of the neck, and the model is left with three positions
+- The stretch is done by resampling, so only the pitch moves. A recording taken by a finger a few cents away from the fret is stretched onto the pitch the app names, which is the treatment the fitted open strings already get
+- A stretched note now ends when the recording ends, not after a fixed number of output frames. Before this, a note stretched down would have lost the last sixth of its tail and a note stretched up would have ended early. The durations now follow the rate: 8.00 s at the recorded pitch, 9.51 s stretched down three semitones, 6.73 s stretched up
+- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. So the seam was loudness as much as timbre. Each recording is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere, most of them within a decibel. The largest trim is on the top position of the first string, where the take is simply quiet; the room noise in these takes sits 39 to 56 dB below the note, so it does not come up with it
+- The positions that still follow the shifted model are the open string, the twelfth pin, and the twenty-fourth and twenty-fifth pins. There the fundamental is still 30 to 70 dB below the strongest partial, which is what the seam sounds like
+- Two more recordings would close them: the twelfth pin and the twenty-second pin. With the reach at four semitones the six anchors then cover every stopped position but the first xiang
+- Checked by rendering all 128 positions of the four strings through the app's own kernel and by matching every rendered position against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
+- The recordings do not all carry a fundamental, and the seam follows that rather than the position. On the raw files the fundamental of the stopped note sits 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and is the strongest partial itself at the twenty-fourth, on all four strings alike. The model path has none either: the fitted open-string stack holds no partial at the fundamental for three of the four strings, because the open-string recordings do not carry one either. So the two paths agree where the recording is thin — 11 to 14 dB of profile difference at the fifth position — and differ most where the recording is full: 12 to 34 dB at the twelfth and 23 to 31 dB at the twenty-fourth
+- The fundamental of a stopped note grows while the note rings. On the fifth position it comes up from 54.6 dB below the strongest partial at the attack to 30.9 dB two seconds later and 23.5 dB at five seconds, so the two paths agree at the attack and drift apart as the note rings
+- The recording chain is the likely reason the low positions have no fundamental: the microphone sat close to the soundboard, and a panel radiates its own range well and a string's low fundamental poorly. The higher the stopped note, the better the panel carries it, which is why the fundamental is missing at the bottom of the neck and dominant at the top. Re-recording the low positions with the microphone further from the panel would bring it back, and would make the seam there wider, because the model is the one that is wrong
+- The three anchors are also kept in a fixed order now. A fret exactly between two recordings has to pick the same one every time the app is launched, and a dictionary does not keep its order
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
-- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth, because the model was fitted on the open strings where the fundamental is the strongest part. Until the anchors cover the range, the instrument sounds like two of itself at the seams. The plan is six anchor positions instead of three; three are recorded and three are still to be
+- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth. The recordings do not all carry one either: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model was fitted on open strings whose recordings do not carry a fundamental either, so the two paths agree where the recording is thin and differ most where the recording is full. Three recordings now answer for twenty-eight of the thirty-one stopped positions between them, so the model is heard at three positions instead of at every second note, and what is thin there is the model, not the recording. Two more recordings, on the twelfth and the twenty-second pin, would cover the rest
 - The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The residual layer is a noise layer generated by the model, not a cut from a recording. The recorded stopped notes added in v2.21 cover three positions on each string, and every other position still follows the rule rather than a measurement
 - The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
 - The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
@@ -574,6 +593,11 @@ Source code of a personal project; discussion and learning welcome.
 - 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
 - 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
 - 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
+- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:三十一个按弦音位里现在有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
+- 十二段录音的电平本来也不齐:同一个音位上比模型低 4 dB 到高 8 dB,差了 12.6 dB。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
+- 量出来还发现:录音并不都带基频。原始文件里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有,因为拟合用的空弦录音本身就没有——话筒贴着面板,面板自己的频段听得清楚,弦的低基频传不出来。于是两边都在薄的地方就合得上,在实录饱满的地方差得最开;接缝处薄的是模型,不是录音
+- 每个音位都这样查过:把 128 个音位全部用 App 自己的内核渲一遍,再拿每一个去和它可能来自的三段录音对,每一个都是最近的那段录音重采样出来的,留模型的三个音位三段都不像
+- 在音频线程上读录音不分配内存、也不加锁:那一段按索引直接从槽里取;三个锚点顺序固定,正好夹在两段中间的音位每次启动挑的都是同一段
 - 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ## 领域坐标 · 从 1983 到可微分物理建模
@@ -945,10 +969,24 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 补录之前先做那个便宜试验:让每个锚点拉过去覆盖邻居,听接缝会不会合上。合上了,差距就只是锚点多少的问题;合不上,再多录也补不上,问题在别处
 - 这次整合的来龙去脉、三个把位的测量依据和验证数据,记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
 
+### v2.23 · 三段录音,二十八个音位（2026-12-12）
+
+- 那三段录音以前只管三个音位。一段录音拉开五个半音之内音色不变,所以现在每段也管邻居:相五管第一到第十,品六管第七到第十七,品十八管第十九到第二十九。三十一个按弦音位里现在有二十八个由录音来播。以前那三段是海中的孤岛,前后都是模型音;现在连成一整片,只剩三个音位留给模型
+- 拉伸靠重采样,所以动的只有音高。一段录音比它那个品位的等律音高几个音分,播放时被拉回 App 报的音名,这跟拟合的空弦本来就在用的处理一样
+- 拉过的音现在在录音结束时结束,不再是数够固定帧数就停。之前往下拉的音会丢掉最后六分之一的余音,往上拉的会提前收尾。现在时长跟着速率走:原速 8.00 秒,下拉三半音 9.51 秒,上拉 6.73 秒
+- 十二段录音的电平本来也不齐:同一个音位上,比模型低 4 dB 到高 8 dB,差了 12.6 dB。所以接缝一半是音色、一半是响度。现在每段录音都按模型给同一个音的响度做了校准,两条路处处差在 2.7 dB 以内,大部分在一个分贝以内。校准最大的一段是缠弦的高把位,那段录音本来就轻;这批录音的底噪比乐音低 39 到 56 dB,抬起来也不会把底噪带出来
+- 仍然走移调模型的是空弦、品十二、品二十四、品二十五。那几处基频仍比最强分音低 30 到 70 dB,接缝听起来就是这个样
+- 再录两段就能全补上:品十二和品二十二。射程放到四个半音,六个锚点就把除相一以外的全部按弦音位盖住
+- 校验方式是把四根弦的 128 个音位全部用 App 自己的内核渲一遍,再拿每一个渲出来的音位去和它可能来自的三段录音对:每一个都是最近的那段录音重采样出来的,留模型的三个音位则三段都不像
+- 录音也不都带基频,接缝跟着基频走,不是跟着音位走。原始录音里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有:拟合用的空弦分音栈里,三根弦根本没有基频那一项,因为空弦录音本身也没有。两边都在薄的地方就合得上——相五那一片两条路的分音轮廓只差 11 到 14 dB——在实录饱满的地方差得最开:品六 12 到 34 dB,品十八 23 到 31 dB
+- 按弦音的基频会随音长出来。相五那段从起音的低于最强分音 54.6 dB,到两秒后的 30.9 dB、五秒后的 23.5 dB。所以两条路在起音那一瞬间最像,音拖长了才慢慢分开
+- 录音链路大概是低把位没有基频的原因:话筒贴着面板,面板自己的频段辐射得好,弦的低基频辐射得差。按弦音越高,面板越能把它带出来,所以基频在琴颈下段没有、在上段最强。低把位换远一点的话筒摆位重录,基频能回来——接缝反而会更大,因为错的是模型
+- 三个锚点的顺序也定死了。正好夹在两段录音中间的音位,每次启动都得挑同一段,而字典是不保顺序的
+
 ## 已知限制 / 待改进
 
 - 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
-- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB,因为模型是在空弦上拟合的,那里基频就是最强的部分。锚点铺满之前,琴在接缝处听着像两个自己。计划是六个锚点而不是三个,现在录了三个,还要三个
+- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB。但实录也不都带基频:原始录音里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型是在空弦录音上拟合的,而那些空弦录音本身也没有基频,所以两边都在薄的地方就合得上,在实录饱满的地方差得最开。三段录音现在合起来管住三十一个按弦音位里的二十八个,模型只在三个音位上出现,而不是隔一个音位就出现一次;而且那几处薄的是模型,不是录音。再录两段(品十二、品二十二)就能把剩下的补齐
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
 - 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。残余层是模型生成的噪声层,不是从录音里剪下的一段。v2.21 加进来的按弦实录覆盖每根弦的三个把位,其余品位走的仍然是规则,不是测量
 - 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下
