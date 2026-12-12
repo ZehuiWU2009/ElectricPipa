@@ -1,0 +1,6 @@
+# The viewer on the viewing page is a third-party bundle (SuperSplat) with the
+# Gaussian splat embedded in it as base64, so it runs offline with no server.
+# It is a build artifact rather than hand-written source, and GitHub's language
+# statistics are told to leave it out — otherwise one 6 MB file counts as more
+# code than the whole Swift kernel.
+App/SplatResources/*.html linguist-vendored

@@ -26,7 +26,7 @@ The Pipa on the viewing page is not a mesh but a Gaussian splat, and the photogr
 
 ## Technical Contributions of This Project
 
-### Contribution 1 · A Karplus-Strong digital waveguide as the acoustic skeleton
+### Contribution 1 · Three fixes to the textbook Karplus-Strong waveguide, so that it sounds across the whole range
 
 The core is a digital waveguide model of a single string, running the classic Karplus-Strong plucked-string algorithm:
 
@@ -38,7 +38,7 @@ References:
 - Jaffe, D. A., & Smith, J. O. (1983). *Extensions of the Karplus-Strong Plucked-String Algorithm.* Computer Music Journal, 7(2), 56-69. Introduced a tunable low-pass in place of the fixed average, which is where the brightness parameter of this project's loop filter comes from.
 - Smith, J. O. *Physical Audio Signal Processing* (online text, CCRMA, Stanford). The basis for the all-pass fractional delay, commuted synthesis and the physical bound on loop gain.
 
-### Contribution 2 · Three fixes that make the whole range sound
+Those are the textbook model. The waveguide is the acoustic skeleton of this project, and making it sound across the whole neck of a Pipa took three fixes on top of it.
 
 The textbook algorithm behaves well in the low and middle registers, but on a Pipa the high positions end up "a waveform with no pitch": FFT measurements show nothing left but a cloud of low-frequency noise. Rather than stopping at the textbook implementation, this project located and fixed three faults that break the whole range. This is the real technical content of the project.
 
@@ -62,15 +62,51 @@ The loop low-pass has unity gain at DC, where decay runs tens of times slower th
 
 - The pluck excitation has its overall mean subtracted before normalisation (`pluck`), so the DC component is stripped completely.
 
-### Contribution 3 · Body resonances and commuted synthesis
+### Contribution 2 · Body resonances and commuted synthesis
 
 The four strings are separate digital waveguides. They are mixed and then fed through the body filter bank together, because on a real instrument all four strings couple into one box, so the body is applied once rather than once per string.
+
+This is the waveguide's account of the box: the measured model carries the same box inside its fitted partials instead (Contribution 4).
 
 - A low-shelf filter and five peaking filters stand in for the resonances of the half-pear-shaped wooden box (air cavity, soundboard bending modes, high-frequency brightness), and they form the tonal skeleton that says this is a Pipa and not a guitar (`PipaBody.swift`). Their frequencies and gains are fitted from recordings rather than guessed.
 - Commuted synthesis is provided: the very short excitation is convolved with the body impulse response once using `vDSP_conv` from Accelerate, and the result drives the string model. The timbre is equivalent while the cost drops by two or three orders of magnitude. The impulse response can either be measured on a real instrument or synthesised from the filter bank as a fallback (`synthesizeImpulseResponse`).
 - The tone is now calibrated against the real instrument: the filter bank is fitted from its recordings, which pulls the sound from "plastic electronics" toward the instrument itself.
 
-### Contribution 4 · Real-time audio engineering on the render thread
+### Contribution 3 · Technique modelling on the waveguide: velocity, pluck point and the comb notch
+
+The techniques are scheduled in the audio core and work with either model; what is modelled on this side of the line is how the waveguide answers them.
+
+- Velocity is not only loudness here. The brightness of the loop filter, the pluck point, the depth of the comb notch and the pitch of the note all follow the force of the strike, because the recordings of my own instrument show that they do. The comb notch matters as much as the brightness: it is what keeps the upper partials down, and a harder stroke fills it in
+- A harder stroke also pulls the string up in pitch, by about a quarter of a semitone on the Zi string and an eighth on the Chan string, and the waveguide follows that as well
+- Pitch is defined in Hz, so the same note is correct at any sample rate; a bend only recomputes the delay and leaves the timbre alone, so the tone does not jump while the pitch glides
+- The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve. The check plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing
+- The renderer writes seven 24-bit WAV pieces to `PipaAudio/` when it runs: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response. They are outputs of the run rather than files in the repository
+
+### Contribution 4 · A second voice: the instrument as it was measured, and what the recordings changed
+
+**The measured model.**
+
+- The four open strings also ship as a modal model measured from the takes: 44 to 90 partials per string, each with a fast and a slow decay, near-neighbour split pairs for the beating, a stereo gain and phase per partial, and a 1.5 s residual layer for the noise the partials cannot carry. Every number comes from fitting my own recordings; nothing in it is hand-tuned.
+- The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
+- A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
+- Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
+
+**What putting the recordings in changed.**
+
+- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording now, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
+- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
+- What the measurement also showed is that the recordings do not all carry a fundamental: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model path carries none either, because the open-string takes it was fitted on do not have one — a microphone close to the soundboard hears the panel's own range well and a string's low fundamental poorly. So the two paths agree where the recording is thin and differ most where the recording is full, and at the seams it is the model that is thin, not the recording
+- Every position was checked by rendering all 128 of them through the app's own kernel and matching each rendered note against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
+- Reading a recording on the audio thread allocates nothing and takes no lock: the note is taken straight out of its slot by index, and the three anchors are kept in a fixed order so a fret exactly between two of them picks the same one every launch
+- The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
+
+### Contribution 5 · The techniques both models share
+
+- The techniques are not features of one model. They are scheduled in the audio core as sample-accurate sequences of plucks — a single pluck with adjustable velocity and right-hand position, tremolo (轮指), strum in either direction, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends and damping — so all of them work whichever model is playing. The core knows one protocol, `PipaSoundEngine`, and the choice of model is made when the engine is built, not inside the render loop
+- What differs is the answer. The waveguide weighs each partial by the node the pick leaves under it and fills the comb notch deeper on a harder stroke. The measured modal model has no loop filter to recompute, so it tilts the partial weights instead, and a bend retunes the whole partial stack rather than the delay line. A position that has a recording answers with the recording itself
+- Every one of these techniques is a decision about when and how hard to strike, so the two models can be compared on the same phrase without the comparison turning into a comparison of the technique
+
+### Contribution 6 · Real-time audio engineering on the render thread
 
 `AudioEngine.swift` wires the synth into `AVAudioEngine`. CoreAudio demands that a real-time callback never allocate memory, never lock and never touch a locking random source, so the render path is built to that spec:
 
@@ -81,25 +117,14 @@ The four strings are separate digital waveguides. They are mixed and then fed th
   - The `AVAudioSourceNode` format has to match the engine's real output format exactly, sample rate and channel count alike, and the node connects straight to the output node, bypassing the spatial mixer iOS 26 installs by default. Otherwise a converter is inserted and CoreAudio's internal assertion kills the real-time thread (`CrashIfClientProvidedBogusAudioBufferList`).
   - The render block must be built in a `nonisolated` factory. Written directly inside the `@MainActor` start method, the closure inherits MainActor isolation, and the Swift 6 runtime traps when CoreAudio calls it from the IO thread.
 
-### Contribution 5 · Technique modelling and whole-range tuning verification
+### Contribution 7 · Reconstruct Pipa by 3D Gaussian Splatting, so that every detail of it can be looked at from any side
 
-- Techniques modelled: single pluck with adjustable velocity and right-hand position, tremolo, strum in both directions, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends, and damping. The velocity is not only loudness: the brightness, the pluck point, the depth of the comb notch and the pitch of the note all follow it, because the recordings of my own instrument show that they do.
-- Pitch is defined in Hz, so the same note is correct at any sample rate; bends only recompute the delay and leave the timbre alone, so the tone does not jump while the pitch glides.
-- The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve. The check plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing
-- The renderer writes seven 24-bit WAV pieces to `PipaAudio/` when it runs: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response. They are outputs of the run rather than files in the repository
-
-### Contribution 6 · A second voice: the instrument as it was measured
-
-- The four open strings also ship as a modal model measured from the takes: 44 to 90 partials per string, each with a fast and a slow decay, near-neighbour split pairs for the beating, a stereo gain and phase per partial, and a 1.5 s residual layer for the noise the partials cannot carry. Every number comes from fitting my own recordings; nothing in it is hand-tuned.
-- The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
-- A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
-- Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
-- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording now, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
-- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
-- What the measurement also showed is that the recordings do not all carry a fundamental: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model path carries none either, because the open-string takes it was fitted on do not have one — a microphone close to the soundboard hears the panel's own range well and a string's low fundamental poorly. So the two paths agree where the recording is thin and differ most where the recording is full, and at the seams it is the model that is thin, not the recording
-- Every position was checked by rendering all 128 of them through the app's own kernel and matching each rendered note against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
-- Reading a recording on the audio thread allocates nothing and takes no lock: the note is taken straight out of its slot by index, and the three anchors are kept in a fixed order so a fret exactly between two of them picks the same one every launch
-- The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
+- The viewing page is not a drawing of a Pipa. It is a scan of one: 115 photographs of my own instrument rebuilt into a 3D Gaussian splat, cut out of a larger scan of the room with the hanging rope trimmed away. The model is a few hundred thousand Gaussian blobs, each with a position, a colour and an opacity, which the device renders from any angle and which can be turned and zoomed. The viewer ships as one self-contained HTML file with the splat embedded as base64, so it runs offline on the device with no server and holds about 60 fps on a real iPhone and iPad
+- The eleven parts of the instrument are annotated on that scan rather than on a diagram: seven on the front, three on the back and one on the side, each with its Chinese and English note on the craft and the culture behind it. A scan has no real depth, so the hotspots are filtered by face — only the seven front parts appear until the instrument is turned — and tapping a part aims the camera at that part and moves in. The annotations are kept apart from the splat on purpose: a click lands on the splat and the annotation says what was hit, so the two can be changed independently
+- The photographs and the pipeline that made them are published as well, so the reconstruction can be repeated instead of taken on trust: two sets of turntable frames, 115 from a rooftop video and 100 shot indoors against a grey backdrop; the capture plan written before the photographs were taken; the scripts that recover the camera poses with COLMAP and then run 30 000 steps of 3DGS; and the splat the app shows, with the eleven part annotations beside it. All of it under CC BY 4.0
+- The plan matters as much as the frames. A Pipa is about a metre long, its finish is glossy, and it has 24 frets and four thin strings, which makes it one of the harder things to photograph for this kind of reconstruction: the exposure is locked because automatic exposure leaves patches in the result, the polariser is on because a highlight on lacquer is read as geometry, the focus is locked once because a focus that hunts between frames loses the matches, and the camera stays put while the turntable moves. The pipeline refuses to train on a bad reconstruction: it stops if fewer than 80 per cent of the frames were registered, because a training run on a model that lost most of its cameras is a lot of GPU time spent on nothing
+- The playing side uses the same photographs a different way. The three-dimensional board fits the four string segments and the thirty-two fret planes to the front photo by least squares, so a touch can be traced to a string and a fret by ray-cast; it has since been kept for reference, and the playing view is the flat photo board of the same instrument
+- What the scan cost is in the version history: the first hotspot on the scan page costs more than the ones after it, because the near detail of the instrument is decoded on that first move. Several ways of paying that cost early were tried and taken back out again; the plain behaviour is what ships
 
 ## Field Context · From 1983 to Differentiable Physical Modelling
 
@@ -114,7 +139,7 @@ The four strings are separate digital waveguides. They are mixed and then fed th
 
 **Why this project keeps a physical core instead of training a neural waveform model.** A WaveNet-class model can match a timbre, but it is a black box: large, latency-heavy, and silent on why a Pipa sounds like a Pipa. A differentiable physical model stays interpretable. Every parameter remains a physical quantity that can be read off and written back into the Swift kernel, and the whole thing still runs in real time on an iPhone.
 
-**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. The next layer is sympathetic resonance between strings, then the tension-modulation nonlinearity that makes the pitch glide under a hard pluck.
+**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. That is the waveguide the differentiable route is aimed at, and it is one of the two families of modelling here: the measured modal model is the other, where the partials are located in the spectrum of a recording and fitted one by one. The two meet in the work that reverses the physical quantities themselves — tension, stiffness, geometry — out of the recording instead of out of a string model. The next layer is sympathetic resonance between strings, then the tension-modulation nonlinearity that makes the pitch glide under a hard pluck.
 
 ## System Architecture
 
@@ -284,7 +309,7 @@ Each round below was driven by something the previous round could not do. The fi
 
 ### v1.4 · English comments and bilingual README (2026-10-17)
 
-- All code comments moved to English, with the two crash-level findings from contribution 4 written up in the code
+- All code comments moved to English, with the two crash-level findings from contribution 6 written up in the code
 - README rebuilt as English first with the full Chinese edition following, both covering the same sections
 
 ### v1.5 · Field context and the differentiable roadmap (2026-10-17)
@@ -525,7 +550,7 @@ Source code of a personal project; discussion and learning welcome.
 
 ## 本项目的技术贡献
 
-### 贡献 1 · 以 Karplus-Strong 数字波导为声学骨架
+### 贡献 1 · 对朴素 Karplus-Strong 数字波导的三处修正,让它全音域都能出声
 
 核心是一根弦的数字波导模型,采用经典的 Karplus-Strong 拨弦合成算法:
 
@@ -537,7 +562,7 @@ Source code of a personal project; discussion and learning welcome.
 - Jaffe, D. A., & Smith, J. O. (1983). *Extensions of the Karplus-Strong Plucked-String Algorithm.* Computer Music Journal, 7(2), 56-69. 提出用可调低通替代固定平均,本项目环路低通的「亮度」参数即源于此。
 - Smith, J. O. *Physical Audio Signal Processing*（在线教材,CCRMA, Stanford）。分数延迟全通、Commuted Synthesis 与环路增益物理上界的推导依据。
 
-### 贡献 2 · 让全音域都发得出声的三处修正
+上面这些是教科书模型。数字波导是本项目的声学骨架,要让它在琵琶的整条琴颈上都发得出声,还得在上面做三处修正。
 
 朴素 Karplus-Strong 在中低音区表现良好,但在琵琶的高品位会「有波形、没音高」——FFT 实测高音区只剩一团低频杂波。本项目没有停留在教科书实现,而是定位并修正了三个会让全音域失效的坑。这是本项目真正的技术含量所在。
 
@@ -561,15 +586,51 @@ Source code of a personal project; discussion and learning welcome.
 
 - 拨弦激励填入延迟线后先减去整体均值再归一化（`pluck`）,直流被彻底剥离。
 
-### 贡献 3 · 琴体共振与 Commuted Synthesis
+### 贡献 2 · 琴体共振与 Commuted Synthesis
 
 四根弦各自是一段数字波导,混合后再统一进入琴体滤波器组——真实乐器里四根弦耦合到同一个音箱,所以琴体只算一次。
+
+这一节讲的是波导对琴体的处理;实测模态模型把同一个箱子装进了拟合出的分音里(见贡献 4)。
 
 - 用一个低频搁架加 5 个 peaking 滤波器逼近半梨形木箱的共振峰（空气腔、面板弯曲模式、高频亮度）,构成「这是琵琶而不是吉他」的音色骨架（`PipaBody.swift`）。滤波器参数由录音拟合,而非手拍。
 - 提供 Commuted Synthesis:把极短的激励与琴体脉冲响应用 Accelerate 的 `vDSP_conv` 卷积一次,再用结果驱动弦模型,音色等效但计算量下降两三个数量级。脉冲响应既可实测,也可由滤波器组合成兜底（`synthesizeImpulseResponse`）。
 - 音色现已按真琴校准:滤波器组从它的录音拟合而来,把声音从「塑料电子声」拉近到乐器本身。
 
-### 贡献 4 · 实时线程上的音频工程
+### 贡献 3 · 波导这条路的技法建模:力度、拨弦点与梳状零点
+
+技法本身在音频核心里调度,两套模型都能用;这一侧建模的是波导怎么回应它们。
+
+- 在这条路上,力度不只是音量:环路低通的亮度、拨弦位置、梳状零点的深度、连音高都跟着拨弦的力度走,因为我自己那把琴的录音就是这样。梳状零点跟亮度一样重要:它才是压住高次分音的东西,拨得重就把零点填浅
+- 拨得重还会把弦拉紧:子弦约拉高四分之一音程、缠弦约八分之一,波导现在也这么做
+- 音高以 Hz 定义,所以同一个音在任何采样率上都准;推拉音只重算延迟线,音色不变,音滑过去的时候声音不跳
+- 离线渲染器(`Renderer/main.swift`)做全音域音准校验:四空弦在 ±0.2 音分内,128 个音位解析法 0.00 音分,高把位自相关 ±0.5 音分,都在人耳大约 ±5 音分的分辨力之内。校验用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果
+- 渲染器运行时往 `PipaAudio/` 写出 7 段 24-bit WAV:空弦、五声音阶、轮指、扫弦、推拉滑音、一小段乐句,以及合成的琴体脉冲响应。它们是运行的产物,不是仓库里的文件
+
+### 贡献 4 · 第二种声音:乐器按实测的样子发声,以及实录铺开之后改了什么
+
+**实测模态。**
+
+- 四根空弦另有一套从录音量出来的模态模型:每弦 44 到 90 个分音,各带快慢两段衰减、邻近拍频对,逐分音有立体声增益与相位,再加一层 1.5 s 残余,承担分音装不下的那部分噪声。每个数都来自对我自己录音的拟合,没有手工调过的值
+- 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
+- 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
+- 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
+
+**把实录铺开之后。**
+
+- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:三十一个按弦音位里现在有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
+- 十二段录音的电平本来也不齐:同一个音位上比模型低 4 dB 到高 8 dB,差了 12.6 dB。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
+- 量出来还发现:录音并不都带基频。原始文件里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有,因为拟合用的空弦录音本身就没有——话筒贴着面板,面板自己的频段听得清楚,弦的低基频传不出来。于是两边都在薄的地方就合得上,在实录饱满的地方差得最开;接缝处薄的是模型,不是录音
+- 每个音位都这样查过:把 128 个音位全部用 App 自己的内核渲一遍,再拿每一个去和它可能来自的三段录音对,每一个都是最近的那段录音重采样出来的,留模型的三个音位三段都不像
+- 在音频线程上读录音不分配内存、也不加锁:那一段按索引直接从槽里取;三个锚点顺序固定,正好夹在两段中间的音位每次启动挑的都是同一段
+- 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
+
+### 贡献 5 · 两套模型共用的那一层技法
+
+- 技法不是某一个模型的特性。它们在音频核心里排成样本精度的拨弦序列——单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音——所以不管当前是哪套模型都能用。核心只认一个协议 `PipaSoundEngine`,选模型是建引擎时定的一次决定,不是渲染循环里的分支
+- 不一样的是回答。波导按拨片压在节点上的程度给分音加权,拨得重就把梳状零点填浅;实测模态模型没有环路低通可以重算,只能改分音权重的倾斜,推拉音则是把整组分音重新定音高,而不是重算延迟线。有实录的音位则直接用实录回答
+- 这些技法说的都是「什么时候拨、拨多狠」,所以两套模型可以在同一段乐句上比较,比较的不是技法本身
+
+### 贡献 6 · 实时线程上的音频工程
 
 `AudioEngine.swift` 把合成器接进 `AVAudioEngine`。CoreAudio 要求实时回调不得分配内存、不得加锁、不得调用带锁随机源,渲染链路照此构建:
 
@@ -580,25 +641,14 @@ Source code of a personal project; discussion and learning welcome.
   - `AVAudioSourceNode` 的格式必须与引擎真实输出格式完全一致（采样率与声道数）,并直连 output node,绕开 iOS 26 默认装上的空间混音器;否则中间会被插入转换器,CoreAudio 内部断言直接崩掉实时线程（`CrashIfClientProvidedBogusAudioBufferList`）。
   - 渲染块必须在 `nonisolated` 工厂里创建。直接写在 `@MainActor` 的 start 方法里,闭包会继承 MainActor 隔离,CoreAudio 从 IO 线程调用时 Swift 6 运行时直接 trap。
 
-### 贡献 5 · 技法建模与全音域音准校验
+### 贡献 7 · 用三维高斯泼溅重建的琵琶模型,全方位看清外观细节
 
-- 建模的技法:单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音。力度不只管音量:亮度、拨弦位置、梳状零点的深度和音高都跟着它走,因为自己那把琴的录音就是这么表现的。
-- 音高以 Hz 定义,任何采样率下同一个音都准;滑音只重算延迟不动环路增益,音高过渡时音色不跳变。
-- 离线渲染器（`Renderer/main.swift`）做全音域校验:四空弦 ±0.2 音分、128 个音位解析法 0.00 音分、高音区自相关 ±0.5 音分,全部远在人耳可辨的约 ±5 音分之内。校验用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果。
-- 渲染器运行时会把 7 段 24-bit WAV 写到 `PipaAudio/`:空弦、五声音阶、轮指、扫弦、推拉弦滑音、一段乐句、合成琴体脉冲响应。它们是运行的产物,不是仓库里的文件
-
-### 贡献 6 · 第二种声音:乐器按实测的样子发声
-
-- 四根空弦另有一套从录音量出来的模态模型:每弦 44 到 90 个分音,各带快慢两段衰减、邻近拍频对,逐分音有立体声增益与相位,再加一层 1.5 s 残余,承担分音装不下的那部分噪声。每个数都来自对我自己录音的拟合,没有手工调过的值
-- 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
-- 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
-- 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
-- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:三十一个按弦音位里现在有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
-- 十二段录音的电平本来也不齐:同一个音位上比模型低 4 dB 到高 8 dB,差了 12.6 dB。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
-- 量出来还发现:录音并不都带基频。原始文件里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有,因为拟合用的空弦录音本身就没有——话筒贴着面板,面板自己的频段听得清楚,弦的低基频传不出来。于是两边都在薄的地方就合得上,在实录饱满的地方差得最开;接缝处薄的是模型,不是录音
-- 每个音位都这样查过:把 128 个音位全部用 App 自己的内核渲一遍,再拿每一个去和它可能来自的三段录音对,每一个都是最近的那段录音重采样出来的,留模型的三个音位三段都不像
-- 在音频线程上读录音不分配内存、也不加锁:那一段按索引直接从槽里取;三个锚点顺序固定,正好夹在两段中间的音位每次启动挑的都是同一段
-- 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
+- 观琴页上那把 Pipa 不是画出来的,是被扫出来的:115 张实琴照片重建成的三维高斯泼溅,从整院子的扫描里切出来,吊绳的残留也修掉了。那个模型是几十万个高斯小斑点,每个带着位置、颜色和不透明度,由设备从任意角度渲染,可以转、可以缩放。查看器是一段自包含的 HTML,泼溅数据以 base64 内嵌其中,离线就能跑,不依赖服务器,真机 iPhone 与 iPad 上约 60 fps
+- 十一个部位标在这片泼溅上,不是标在示意图上:正面 7 处、背面 3 处、侧面 1 处,每处配中英文的工艺与文化说明。扫描没有真实深度,所以热点按面过滤——不转过去就只出现正面的 7 个——点某个部位时相机对准它并拉近。标注与泼溅分开存是有意的:点击落在泼溅上,由标注说明碰到的是什么,这样两者可以各自改
+- 照片和做成它们的流程也一并公开,重建因此可以重做而不必只靠信任:两套转台照片,115 张来自天台上的一段视频、100 张室内灰色幕布前;拍摄前写下的清单;先用 COLMAP 解位姿再跑 3 万步 3DGS 的脚本;以及 App 渲染的那个泼溅与十一个部位的标注。全部 CC BY 4.0
+- 清单和照片一样重要。琵琶长约一米、漆面反光、有 24 品和四根细弦,是这类重建里最难拍的东西之一:曝光要锁死,因为自动曝光会在结果上留下斑块;偏振镜要装上,因为漆面的高光会被当成几何;焦点一次锁住,因为焦点在帧之间游走会丢掉匹配;相机不动而转动转台。流程还会拒绝在坏结果上训练:COLMAP 注册率低于 80% 就停手,在一台丢掉了大半相机的模型上训练,只等于白烧 GPU
+- 演奏那边用同一批照片换了另一种用法:三维那块把四段弦与 32 个品平面按最小二乘贴到正面照片上,触摸经射线求交落到具体的弦和品;它现在退作参考,演奏走的是同一把琴的平面照片板
+- 代价记在版本演进里:观琴页的第一个锚点比后面的贵,因为近景细节是在第一次移动时才解码的。提前替它付账的做法试过几轮又都撤掉了,最后保留的是最朴素的行为
 
 ## 领域坐标 · 从 1983 到可微分物理建模
 
@@ -613,7 +663,7 @@ Source code of a personal project; discussion and learning welcome.
 
 **为什么本项目保留物理内核,而不是训一个神经波形模型。** WaveNet 一类模型能拟合音色,但它是黑箱:模型大、延迟高,而且回答不了「为什么琵琶像琵琶」。可微分物理模型保持可解释,每个参数都是一个可以读出来、写回 Swift 内核的物理量,整套东西还能在 iPhone 上实时跑。
 
-**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。下一步是弦间同情共振,再往后是强拨时音高滑动的张力调制非线性。
+**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。这一步走的是可微分那条路,对应的是波导;实测模态是另一族做法,分音是在录音的频谱里定位出来、再逐个拟合。两族真正交汇的地方,是把张力、刚度、几何这些物理量本身从录音里反演出来,而不是从弦模型里反演。下一步是弦间同情共振,再往后是强拨时音高滑动的张力调制非线性。
 
 ## 系统架构
 
@@ -783,7 +833,7 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 
 ### v1.4 · 注释英文化与双语 README（2026-10-17）
 
-- 全部代码注释改为英文,贡献 4 的两个崩溃级发现写进代码注释
+- 全部代码注释改为英文,贡献 6 的两个崩溃级发现写进代码注释
 - README 重构为英文完整版在前、中文完整版在后,两版覆盖相同章节
 
 ### v1.5 · 领域坐标与可微分路线（2026-10-17）
