@@ -19,8 +19,8 @@ enum PipaSoundModel: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .measured: return "实测模态"
-        case .waveguide: return "波导模型"
+        case .measured: return "实测模态 · 默认"
+        case .waveguide: return "波导模型 · 备用"
         }
     }
 

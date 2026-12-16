@@ -200,9 +200,11 @@ struct PipaSplatView: UIViewRepresentable {
     }
 }
 
-/// 包一层中文标题、关闭按钮和加载提示，直接盖在观琴页上。
+/// 包一层加载提示、背景音乐开关和「开始体验」按钮，直接盖在 3DGS 观琴页上。
+/// 按钮交给外部决定去向：从启动页进来时直达演奏，从备用视图进来时
+/// 也统一落到演奏，不把用户留在观琴层。
 struct PipaSplatSheet: View {
-    @Environment(\.dismiss) private var dismiss
+    var onDone: () -> Void
     @StateObject private var bgm = SplatBGMPlayer()
     @State private var isBusy = true
     @State private var isReady = false
@@ -241,7 +243,7 @@ struct PipaSplatSheet: View {
                     .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
                     .allowsHitTesting(false)
                 }
-                // 背景音乐开关：模型和「完成」按钮一起出现，和它同一套低对比样式。
+                // 背景音乐开关：模型和「开始体验」按钮一起出现，和它同一套低对比样式。
                 // 放左下角，避开右侧竖排导航和热点文字框。
                 // 音乐必须等这里才启动：渲染过程本身很吃资源，边渲染边放会明显卡顿。
                 if isReady {
@@ -276,7 +278,7 @@ struct PipaSplatSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if isReady {
-                        Button("完成") { dismiss() }
+                        Button("开始体验") { onDone() }
                             .font(.system(size: 12, weight: .regular))
                             .foregroundStyle(.white.opacity(0.62))
                             .padding(.horizontal, 10)

@@ -22,13 +22,14 @@ struct PipaView: View {
     @State private var showSettings = false
     @State private var showPositions = false
 
-    /// Two stages. The app opens on the 3D browse page, where the instrument
-    /// is looked at and its parts are introduced but no sound is made. The
-    /// player then steps into the 2D board, which owns every pluck and strum.
-    /// Separating them is what stops a sideways sweep from being read as a
-    /// camera rotation.
-    private enum Stage { case browse, play }
-    @State private var stage: Stage = .browse
+    /// Three stages. The app opens straight into the 3DGS scan view, where the
+    /// instrument is looked at but no sound is made. 完成 there drops the user
+    /// into the 2D board, which owns every pluck and strum. The Canvas photo
+    /// board stays available as a lighter-weight second look at the instrument.
+    /// Separating looking from playing is what stops a sideways sweep from
+    /// being read as a camera rotation.
+    private enum Stage { case splat, browse, play }
+    @State private var stage: Stage = .splat
 
     /// Continuous mode. With it on, 弹挑 and 轮指 keep playing until they are
     /// stopped, and a touch on the strings moves them to a new note.
@@ -52,9 +53,12 @@ struct PipaView: View {
 
     var body: some View {
         Group {
-            if stage == .browse {
+            switch stage {
+            case .splat:
+                PipaSplatSheet { stage = .play }
+            case .browse:
                 Pipa3DBrowseView { stage = .play }
-            } else {
+            case .play:
                 player
             }
         }
@@ -145,15 +149,21 @@ struct PipaView: View {
                     .foregroundStyle(PipaPalette.muted)
             }
             Spacer(minLength: 4)
-            // A direct way back to the browse page. The same switch also lives
-            // in settings, but leaving the playing stage should not require
-            // opening a menu first.
-            Button { stage = .browse } label: {
-                Image(systemName: "rotate.3d")
+            // Two ways back to looking at the instrument: the scan view is the
+            // main one, the Canvas photo board is the backup. Both sit here so
+            // leaving the playing stage never requires opening a menu.
+            Button { stage = .splat } label: {
+                Image(systemName: "globe")
                     .font(.system(size: 18, weight: .regular))
                     .frame(width: 44, height: 44)
                     .background(.white.opacity(0.55), in: Circle())
-            }.accessibilityLabel("回到三维观琴")
+            }.accessibilityLabel("回到三维扫描观琴")
+            Button { stage = .browse } label: {
+                Image(systemName: "photo")
+                    .font(.system(size: 18, weight: .regular))
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.55), in: Circle())
+            }.accessibilityLabel("查看 Canvas 照片投影")
             Button { showSettings = true } label: {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 19, weight: .regular))
@@ -352,10 +362,13 @@ struct PipaView: View {
                     labelledSlider("轮指速率", value: $wheelRate, range: 4...16) { "\(Int($0)) 次 / 秒" }
                 }
                 Section("琴面视图") {
-                    Button { showSettings = false; stage = .browse } label: {
-                        Label("回到三维观琴", systemImage: "rotate.3d")
+                    Button { showSettings = false; stage = .splat } label: {
+                        Label("回到三维扫描观琴", systemImage: "globe")
                     }
-                    Text("启动页的三维琴面用来欣赏与认识各部位，不发声。演奏一律在二维琴面进行，横划扫弦不会再被当成转动视角。")
+                    Button { showSettings = false; stage = .browse } label: {
+                        Label("查看 Canvas 照片投影", systemImage: "photo")
+                    }
+                    Text("三维扫描页是启动后的观琴入口，Canvas 照片投影作备用；两者只用来看琴，不发声。演奏一律在二维琴面进行，横划扫弦不会再被当成转动视角。")
                         .font(.subheadline).foregroundStyle(PipaPalette.muted)
                 }
                 Section("连续模式") {

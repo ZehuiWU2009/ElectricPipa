@@ -1,4 +1,4 @@
-> Interface update (2026-11-16): the app opens on a rotatable 3D page for looking at the instrument, then leads into a 2D board for playing. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 through v2.19 below; older descriptions document previous versions.
+> Interface update (2026-12-16): the app opens on the 3D Gaussian splat of my own instrument. The 开始体验 button on that page leads straight into the 2D board for playing. The globe icon in the player returns to the scan; the photo icon opens the older Canvas photo board as a backup. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 and later below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
 
@@ -9,7 +9,7 @@
 
 # Electric Pipa
 
-A physical-modelling synthesiser for the Pipa that runs on iPhone and iPad. Every sound is computed on the device, in real time, from a model of the string rather than streamed from a sample library. Two models ship. The first is a Karplus-Strong digital waveguide that synthesises each note from its equations, and it still covers all 32 positions of all four strings. The second, the default since v2.7, is a modal model measured from my own instrument: 44 to 90 partials per string, each with its own attack and decay, fitted from recordings and checked sample by sample against the take that was accepted by ear. The direction of travel is the 2020s differentiable physical modelling paradigm: the same equations, fitted against the recordings by gradient descent.
+A physical-modelling synthesiser for the Pipa that runs on iPhone and iPad. Every note of the instrument is computed on the device, in real time, from a model of the string rather than streamed from a sample library; the viewing page carries a bundled background-music track, which is not part of the instrument. Two models ship. The first is a Karplus-Strong digital waveguide that synthesises each note from its equations, and it still covers all 32 positions of all four strings. The second, the default since v2.7, is a modal model measured from my own instrument: 44 to 90 partials per string, each with its own attack and decay, fitted from recordings and checked sample by sample against the take that was accepted by ear. The direction of travel is the 2020s differentiable physical modelling paradigm: keep the physical equations and obtain their parameters from recordings. The fitting here is numerical optimisation in a Python mirror of the Swift kernel, not an autodiff training pipeline.
 
 > Personal project · grown out of my own Pipa practice, still evolving
 >
@@ -47,7 +47,7 @@ The textbook algorithm behaves well in the low and middle registers, but on a Pi
 Every loss in the loop is charged per round trip, and the number of round trips per second is the fundamental frequency itself. A ratio that is harmless at 220 Hz compounds more than two thousand times a second at 2349 Hz and wipes the fundamental out instantly.
 
 - The cutoff of the loop low-pass is no longer fixed. Bisection solves for the coefficient that puts the magnitude at the fundamental exactly on a target gain (`solveLoopCoefficient` in `PipaString.swift`). The fraction of energy kept per round trip at the fundamental is governed by one brightness parameter, so the high and low registers stay consistent.
-- A side constraint: for a given loss per round trip there is a physical ceiling on the longest tail that can still fall 60 dB (`maximumDecay`). Exceeding it pushes total loop gain above 1 and the string self-oscillates, so the requested tail is clamped inside 85% of that ceiling (`applyDecay`).
+- A side constraint: for a given loss per round trip there is a physical ceiling on the longest tail that can still fall 60 dB (the local `maximumDecay` ceiling in `applyDecay`). Exceeding it pushes total loop gain above 1 and the string self-oscillates, so the requested tail is clamped inside 85% of that ceiling (`applyDecay`).
 
 **2. Fractional delay uses a first-order all-pass, not linear interpolation.**
 
@@ -93,8 +93,8 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **What putting the recordings in changed.**
 
-- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording now, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
-- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
+- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording once the recorded-note switch is on, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
+- The twelve recordings did not come out at the same level either: 12.6 dB apart from one another, with the quietest one needing a 12 dB lift to match the model at the same note. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
 - What the measurement also showed is that the recordings do not all carry a fundamental: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model path carries none either, because the open-string takes it was fitted on do not have one — a microphone close to the soundboard hears the panel's own range well and a string's low fundamental poorly. So the two paths agree where the recording is thin and differ most where the recording is full, and at the seams it is the model that is thin, not the recording
 - Every position was checked by rendering all 128 of them through the app's own kernel and matching each rendered note against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
 - Reading a recording on the audio thread allocates nothing and takes no lock: the note is taken straight out of its slot by index, and the three anchors are kept in a fixed order so a fret exactly between two of them picks the same one every launch
@@ -119,7 +119,7 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 ### Contribution 7 · Reconstruct Pipa by 3D Gaussian Splatting, so that every detail of it can be looked at from any side
 
-- The viewing page is not a drawing of a Pipa. It is a scan of one: 115 photographs of my own instrument rebuilt into a 3D Gaussian splat, cut out of a larger scan of the room with the hanging rope trimmed away. The model is a few hundred thousand Gaussian blobs, each with a position, a colour and an opacity, which the device renders from any angle and which can be turned and zoomed. The viewer ships as one self-contained HTML file with the splat embedded as base64, so it runs offline on the device with no server and holds about 60 fps on a real iPhone and iPad
+- The viewing page is not a drawing of a Pipa. It is a scan of one: 115 photographs of my own instrument rebuilt into a 3D Gaussian splat, cut out of a larger scan of the room with the hanging rope trimmed away. The model is a few hundred thousand Gaussian blobs, each with a position, a colour and an opacity, which the device renders from any angle and which can be turned and zoomed. The viewer ships as one self-contained HTML file with the splat embedded as base64, so it runs offline on the device with no server and runs smoothly on a real iPhone and iPad
 - The eleven parts of the instrument are annotated on that scan rather than on a diagram: seven on the front, three on the back and one on the side, each with its Chinese and English note on the craft and the culture behind it. A scan has no real depth, so the hotspots are filtered by face — only the seven front parts appear until the instrument is turned — and tapping a part aims the camera at that part and moves in. The annotations are kept apart from the splat on purpose: a click lands on the splat and the annotation says what was hit, so the two can be changed independently
 - The photographs and the pipeline that made them are published as well, so the reconstruction can be repeated instead of taken on trust: two sets of turntable frames, 115 from a rooftop video and 100 shot indoors against a grey backdrop; the capture plan written before the photographs were taken; the scripts that recover the camera poses with COLMAP and then run 30 000 steps of 3DGS; and the splat the app shows, with the eleven part annotations beside it. All of it under CC BY 4.0
 - The plan matters as much as the frames. A Pipa is about a metre long, its finish is glossy, and it has 24 frets and four thin strings, which makes it one of the harder things to photograph for this kind of reconstruction: the exposure is locked because automatic exposure leaves patches in the result, the polariser is on because a highlight on lacquer is read as geometry, the focus is locked once because a focus that hunts between frames loses the matches, and the camera stays put while the turntable moves. The pipeline refuses to train on a bad reconstruction: it stops if fewer than 80 per cent of the frames were registered, because a training run on a model that lost most of its cameras is a lot of GPU time spent on nothing
@@ -139,27 +139,27 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **Why this project keeps a physical core instead of training a neural waveform model.** A WaveNet-class model can match a timbre, but it is a black box: large, latency-heavy, and silent on why a Pipa sounds like a Pipa. A differentiable physical model stays interpretable. Every parameter remains a physical quantity that can be read off and written back into the Swift kernel, and the whole thing still runs in real time on an iPhone.
 
-**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. That is the waveguide the differentiable route is aimed at, and it is one of the two families of modelling here: the measured modal model is the other, where the partials are located in the spectrum of a recording and fitted one by one. The two meet in the work that reverses the physical quantities themselves — tension, stiffness, geometry — out of the recording instead of out of a string model. The next layer is sympathetic resonance between strings, then the tension-modulation nonlinearity that makes the pitch glide under a hard pluck.
+**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. That is the waveguide the differentiable route is aimed at, and it is one of the two families of modelling here: the measured modal model is the other, where the partials are located in the spectrum of a recording and fitted one by one. The two meet in the work that reverses the physical quantities themselves — tension, stiffness, geometry — out of the recording instead of out of a string model. Sympathetic resonance between strings is already in both engines, with six coupling coefficients measured at open pitch. The force-dependent rise in pitch is currently a fitted table rather than a continuous tension-modulation nonlinearity; that nonlinearity is the next layer to build.
 
 ## System Architecture
 
-The signal path is short and every stage is on device. The main thread only forwards intent; all sound is computed on the audio render thread.
+The signal path is short and every stage is on device. The main thread only forwards intent; all sound is computed on the audio render thread. The viewing page is built around the 3D Gaussian splat, with the photographed projection kept as a lighter fallback.
 
 ```mermaid
 flowchart TB
     subgraph MAIN ["Main thread"]
-        U1["Pipa3DBrowseView (3D, viewing) + PipaBoardView (2D, playing)<br/>4 strings x 32 stops"]
-        U2["PipaView<br/>technique buttons, brightness and volume"]
+        U2["PipaView<br/>stage switching, technique buttons, brightness and volume"]
+        U1["Pipa3DBrowseView (3DGS viewing, photo fallback) + FretboardView (2D playing)<br/>4 strings x 32 stops"]
         U3["AudioEngine (@MainActor)<br/>session and graph wiring"]
     end
     subgraph AUDIO ["Audio render thread"]
         Q["SPSC event queue<br/>lock-free, sample-accurate"]
-        M["PipaKitSynth<br/>measured modal model (default)<br/>recorded stopped notes (optional)"]
+        M["PipaKitSynth<br/>measured modal model (default)<br/>recorded stopped notes (optional, off by default)"]
         S1["PipaString × 4<br/>digital waveguide"]
-        B["PipaBody<br/>five peaking resonances"]
+        B["PipaBody<br/>low-shelf filter + five peaking resonances"]
         G["master gain"]
     end
-    U1 --> U2
+    U2 --> U1
     U2 --> U3
     U3 -->|"intent only"| Q
     Q --> M
@@ -172,28 +172,29 @@ flowchart TB
 
 | Stage | Responsibility | Key file |
 | --- | --- | --- |
-| Interaction | Two stages: a rotatable 3D page for looking at the instrument's parts, then a 2D photo board for playing. Only the 2D board handles plucks and strums, so a sideways strum is never read as a camera rotation | `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift`, `App/Pipa3DGeometry.swift`, `App/FretboardView.swift` (`PipaBoardView`), `App/PipaView.swift` |
+| Interaction | Two stages: a 3DGS viewing page for the instrument, with the photographed projection kept as a fallback, then a 2D photo board for playing. Only the 2D board handles plucks and strums, so a sideways strum is never read as a camera rotation | `App/PipaView.swift`, `App/PipaSplatView.swift`, `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift`, `App/FretboardView.swift` (`PipaBoardView`), `App/PipaGeometry.swift` |
 | Graph wiring | Audio session, source node format, render block factory | `Audio/AudioEngine.swift` |
-| Event queue | Lock-free SPSC ring buffer, sample-accurate scheduling | `Audio/AudioEngine.swift` (`PipaAudioCore`) |
+| Event queue | Lock-free SPSC ring buffer, sample-accurate scheduling | `Audio/PipaAudioCore.swift` |
 | Sound model | Both models implement one interface, chosen when the engine is built | `Core/PipaSoundEngine.swift` |
-| Measured string model | Partials, split pairs and residual of the four open strings, fitted from the takes; which note is played comes from scaling the partial stack | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
-| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names; the open strings keep the fitted model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
+| Measured string model | Partials, split pairs and residual of the four open strings, fitted from the takes; sympathetic resonators and which note is played come from scaling the partial stack | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
+| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names. Off by default; switched on in the playing settings, and only on the measured model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
 | String model | Digital waveguide, loop low-pass, all-pass fractional delay | `Core/PipaString.swift` |
-| Body | Five peaking resonances, commuted synthesis | `Core/PipaBody.swift` |
-| Four-string engine | Per-string timbre gradient, technique scheduling | `Core/PipaSynth.swift` |
+| Body | Low-shelf filter and five peaking resonances, commuted synthesis | `Core/PipaBody.swift` |
+| Four-string engine | Per-string timbre gradient, sympathetic coupling, technique scheduling | `Core/PipaSynth.swift` |
 | Tuning table | Standard tuning, six xiang and twenty-five frets, pitch conversion | `Core/PipaTuning.swift` |
 
 ## Core Features
 
-| Module | Description |
-| --- | --- |
-| Viewing page | A rotatable, pinch-zoomable 3D Pipa for looking at the instrument: front and back are textured from photos of the real instrument, the side shows the rib band. Eleven named parts across the three faces, each with a bilingual note on the craft and the culture behind it. Tapping a highlight reveals the name, tapping the name opens the note | `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift` |
+| Module | Description | Key file |
+| --- | --- | --- |
+| Viewing page | A rotatable, pinch-zoomable 3D Gaussian splat of my own instrument, rendered from a self-contained viewer. Eleven named parts across the front, back and side, each with a bilingual note on the craft and the culture behind it. Tapping a highlight reveals the name, tapping the name opens the note. The earlier photographed projection, built from two photographs, stays in the app as a lighter fallback | `App/PipaSplatView.swift`, `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift` |
 | Playing board | A 2D photo board with four strings, six xiang and twenty-five frets; touch anywhere near a string and the nearest stop sounds, drag across the strings to strum | `App/FretboardView.swift`, `App/PipaGeometry.swift` |
-| Technique buttons | Strum up (fu), strum down (sao), tremolo (lun), tan-tiao (弹挑) and damping, each triggering on the sample-accurate event queue |
-| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the shifted model. The open strings and every other position keep the fitted model, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
-| Timbre and volume | Brightness slider moves the loop low-pass of all four strings; volume slider moves master gain. Both take effect on the next rendered sample |
-| Offline renderer | Command-line tool that verifies tuning across the whole range and writes the seven demo WAV pieces |
-| Real-time safety | Lock-free event queue, allocation-free render thread, deterministic excitation source |
+| Technique buttons | Strum up (fu), strum down (sao), tremolo (lun), tan-tiao (弹挑) and damping, each triggering on the sample-accurate event queue. Continuous mode keeps lun and tan-tiao running while a tap moves them to a new string or stop; the position panel gives exact high-register stops | `App/PipaView.swift`, `Audio/PipaAudioCore.swift` |
+| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the shifted model. Off by default and switched on in the playing settings; the open strings and every other position keep the fitted model, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
+| Timbre and volume | On the waveguide the brightness slider moves the loop low-pass of all four strings; on the measured model it tilts the partial weights instead. Both act on the next pluck, and the volume slider moves master gain | `Core/PipaString.swift`, `Core/PipaKitSynth.swift`, `Audio/AudioEngine.swift` |
+| Viewing audio | The viewing page has a bundled background-music track. It shares the audio session with the instrument but is not part of the instrument sound and is not published in the repository | `App/PipaSplatView.swift` |
+| Offline renderer | Command-line tool that verifies tuning across the whole range and writes the seven demo WAV pieces | `Renderer/main.swift` |
+| Real-time safety | Lock-free event queue, allocation-free render thread, deterministic excitation source | `Audio/PipaAudioCore.swift`, `Core/PipaString.swift` |
 
 ## Tech Stack
 
@@ -202,46 +203,55 @@ flowchart TB
 - `vDSP_conv` from the Accelerate framework for the commuted-synthesis convolution
 - 48 kHz preferred session rate; the source node follows the engine's real output format, and pitch is defined in Hz so any rate stays correct
 - The offline renderer is plain Swift compiled by hand with `swiftc`, outside the Xcode target
-- Both the viewing page and the playing board are SwiftUI Canvas views. The viewing page is a 3D camera projection of photos of the real instrument, rotatable and pinch-zoomable, with 11 semantic part hotspots; the playing board is a flat photo whose strings, 32 stops and hit testing live in `App/PipaGeometry.swift`. No third-party drawing dependency.
+- The 3DGS viewing page is a `WKWebView` running a self-contained HTML/WebGL viewer with the splat embedded as base64, so it needs no network. The photographed projection and the playing board are SwiftUI Canvas views; the playing board keeps its strings, 32 stops and hit testing in `App/PipaGeometry.swift`. The playing path has no third-party drawing dependency; the splat viewer is a bundled asset
 
 ## Project Structure
+
+Below is the published tree. `Scanning/`, `Models/`, `UIBackups/`, `UIPreviews/`, `.push-prep/` and `.backups/` stay on the local disk and are not in the repository.
 
 ```
 ElectricPipa/
 ├── Core/                     # Pure Swift DSP kernel, no third-party dependency
 │   ├── PipaTuning.swift      # Standard tuning, 6 xiang + 25 frets (32 positions), pitch conversion
 │   ├── PipaString.swift      # Single-string digital waveguide, with the three fixes
-│   ├── PipaBody.swift        # Body resonances, commuted synthesis, Biquad
-│   ├── PipaSynth.swift       # Four-string engine, strum and tremolo scheduling
+│   ├── PipaBody.swift        # Low-shelf filter, five peaking resonances, commuted synthesis, Biquad
+│   ├── PipaSynth.swift       # Four-string engine, sympathetic coupling, technique scheduling
 │   ├── PipaSoundEngine.swift # The interface both sound models implement
 │   ├── PipaKitModel.swift    # Modal model measured from the takes: decoding and validation
 │   ├── PipaKitVoice.swift    # One note: partials, split pairs, residual, pluck weighting, damping
-│   ├── PipaKitSynth.swift    # Four measured voices, bridge coupling, stereo mix
+│   ├── PipaKitSynth.swift    # Four measured voices, sympathetic resonators, stereo mix
 │   ├── PipaRecordedNotes.swift # Reads the measured stopped notes and measures their pitch
 │   ├── PipaRecordedPlayer.swift # Plays a recorded note at the pitch the app names
-│   ├── RecordedNotes/        # The measured stopped notes and their provenance
+│   ├── RecordedNotes/        # Twelve recorded takes and their provenance
 │   ├── KitResources/         # model.json and the four residual layers (ElectricPipaKit 1.0.0)
 │   └── WavFile.swift         # 24-bit WAV reading and writing
 ├── Audio/
-│   └── AudioEngine.swift     # AVAudioEngine real-time rendering, lock-free event queue
+│   ├── AudioEngine.swift     # AVAudioEngine real-time rendering, session and render block factory
+│   └── PipaAudioCore.swift   # Lock-free SPSC event queue and sample-accurate scheduling
 ├── App/                      # SwiftUI interface
+│   ├── Assets.xcassets/      # Front and back photographs of the instrument
 │   ├── ElectricPipaApp.swift
-│   ├── PipaView.swift        # Two stages: browse (3D viewing) and play (2D board)
-│   ├── Pipa3DBrowseView.swift # 3D viewing page, hotspot reveals, breathing highlights
+│   ├── PipaView.swift        # Two stages: browse (3DGS) and play (2D board)
+│   ├── PipaSplatView.swift   # WKWebView host for the self-contained 3DGS viewer
+│   ├── SplatResources/       # The splat viewer HTML; background music stays local
+│   ├── Pipa3DBrowseView.swift # Photographed projection fallback, hotspots and bilingual notes
 │   ├── PipaPartAnnotations.swift # 11 named parts on front/back/side, bilingual craft notes
 │   ├── FretboardView.swift   # 2D photo Pipa panel: soundboard, strings, stops, touch gestures
-│   ├── Pipa3DGeometry.swift  # 3D geometry: four string segments, 32 fret planes, camera, ray-cast hit
+│   ├── Pipa3DGeometry.swift  # 3D geometry for the fallback: string segments, fret planes, camera, ray cast
 │   ├── PipaGeometry.swift    # 2D panel geometry and hit testing
 │   ├── Pipa3DBoardView.swift # Earlier 3D playing board, kept for reference
 │   └── Info.plist
 ├── Scripts/                  # Verification, recording analysis and parameter fitting
+│   ├── compare-sounds.swift
 │   ├── verify-ui-geometry.swift
 │   ├── verify-3d-geometry.swift
 │   ├── verify-3d-app-geometry.swift
+│   ├── verify-force-model.swift
 │   ├── verify-kit-model.swift # Port fidelity, pitch, pluck position, cost, core rendering, listening files
 │   ├── kit-fixtures/         # Golden samples and reported peaks from ElectricPipaKit 1.0.0
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
+│   ├── pack_recordings.py
 │   ├── prepare_back_asset.py
 │   ├── verify-recorded-pitch.swift # Checks the measured pitch of the recorded notes
 │   ├── verify-recorded-playback.swift # Checks the pitch after the note is stretched
@@ -250,9 +260,12 @@ ElectricPipa/
 ├── Docs/                     # Maps and figures of the instrument and the recordings
 ├── Recordings/               # Recording protocol, session notes and fitted parameters
 ├── INTEGRATION_2026-12-10.md # The write-up of the recorded stopped notes
+├── UI-UPDATE.md
 ├── Renderer/
 │   └── main.swift            # Offline renderer, tuning verification, demo WAV output
 ├── PipaAudio/                # Written by the renderer when it runs
+├── pipa_A.jpg
+├── pipa_B.jpg
 └── ElectricPipa.xcodeproj    # Standard Xcode project, runs with Cmd+R
 ```
 
@@ -260,7 +273,7 @@ ElectricPipa/
 
 **The app**
 
-1. Open `ElectricPipa.xcodeproj` with Xcode 15 or later.
+1. Open `ElectricPipa.xcodeproj` with Xcode 16 or later.
 2. Pick an iPhone simulator or a real device and press Cmd+R.
 3. The first sound needs one user gesture, a tap on the board, because the audio session is configured as `.playback` and iOS requires it to start from a gesture.
 
@@ -394,7 +407,7 @@ Each round below was driven by something the previous round could not do. The fi
 ### v2.9 · A scan of my own instrument in the viewing page (2026-11-23)
 
 - The viewing page gained a cube button that opens a WebGL viewer of a 3D Gaussian scan of my own Pipa, rebuilt from 115 photographs. The model was cut out of a larger scan of the room, leaving the instrument alone, with the hanging rope trimmed away
-- The viewer ships as one self-contained HTML file with the model embedded, so it runs offline on the device with no server. It holds about 60 fps on a real iPhone and iPad
+- The viewer ships as one self-contained HTML file with the model embedded, so it runs offline on the device with no server. It runs smoothly on a real iPhone and iPad
 - Getting it into WKWebView took a few fixes. The page loads from a string instead of a file URL to avoid the sandbox error, resource lookup accepts both group and folder-reference layouts, and the web gestures no longer swallow touches, so dragging rotates the instrument. The overlay layers let taps through to the canvas
 - The app now declares all four interface orientations
 
@@ -500,7 +513,7 @@ Each round below was driven by something the previous round could not do. The fi
 - The three recordings used to answer for three positions and nothing else. A recording stretched by up to five semitones keeps its timbre, so each of them now answers for its neighbours as well: the fifth covers the first to the tenth, the twelfth the seventh to the seventeenth, the twenty-fourth the nineteenth to the twenty-ninth. Twenty-eight of the thirty-one stopped positions are played from a recording now. The recordings used to be islands with a model note on either side; they are now stretches of the neck, and the model is left with three positions
 - The stretch is done by resampling, so only the pitch moves. A recording taken by a finger a few cents away from the fret is stretched onto the pitch the app names, which is the treatment the fitted open strings already get
 - A stretched note now ends when the recording ends, not after a fixed number of output frames. Before this, a note stretched down would have lost the last sixth of its tail and a note stretched up would have ended early. The durations now follow the rate: 8.00 s at the recorded pitch, 9.51 s stretched down three semitones, 6.73 s stretched up
-- The twelve recordings did not come out at the same level either: anywhere from 4 dB quieter to 8 dB louder than the model at the same note, a spread of 12.6 dB. So the seam was loudness as much as timbre. Each recording is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere, most of them within a decibel. The largest trim is on the top position of the first string, where the take is simply quiet; the room noise in these takes sits 39 to 56 dB below the note, so it does not come up with it
+- The twelve recordings did not come out at the same level either: 12.6 dB apart from one another, with the quietest one needing a 12 dB lift to match the model at the same note. So the seam was loudness as much as timbre. Each recording is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere, most of them within a decibel. The largest trim is on the top position of the first string, where the take is simply quiet; the room noise in these takes sits 39 to 56 dB below the note, so it does not come up with it
 - The positions that still follow the shifted model are the open string, the twelfth pin, and the twenty-fourth and twenty-fifth pins. There the fundamental is still 30 to 70 dB below the strongest partial, which is what the seam sounds like
 - Two more recordings would close them: the twelfth pin and the twenty-second pin. With the reach at four semitones the six anchors then cover every stopped position but the first xiang
 - Checked by rendering all 128 positions of the four strings through the app's own kernel and by matching every rendered position against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
@@ -509,10 +522,18 @@ Each round below was driven by something the previous round could not do. The fi
 - The recording chain is the likely reason the low positions have no fundamental: the microphone sat close to the soundboard, and a panel radiates its own range well and a string's low fundamental poorly. The higher the stopped note, the better the panel carries it, which is why the fundamental is missing at the bottom of the neck and dominant at the top. Re-recording the low positions with the microphone further from the panel would bring it back, and would make the seam there wider, because the model is the one that is wrong
 - The three anchors are also kept in a fixed order now. A fret exactly between two recordings has to pick the same one every time the app is launched, and a dictionary does not keep its order
 
+### v2.24 · A scan at the door (2026-12-16)
+
+- The app now opens on the 3D Gaussian splat of my own instrument instead of on the Canvas photo board. The scan is what the instrument looks like; the photo board is kept as a lighter second view behind the photo icon
+- The button on the scan page, now labelled 开始体验, used to be a 完成 that only dismissed the page and left the user on the viewing layer. It now goes straight to the 2D playing board, so the path from seeing the instrument to playing it is one tap
+- The player carries two ways back to looking: the globe icon returns to the scan, the photo icon opens the Canvas board. Both are also in the settings sheet. The old rotate icon is gone, because there is no longer a viewing page to rotate into
+- From the Canvas board the cube icon still opens the scan, and 开始体验 there lands on the player as well. Whichever view a player comes from, that button always ends up at the strings
+- The sound picker now names the two voices by role: the measured modal model is marked as the default, the waveguide as the backup. Nothing changed in which one actually sounds — the measured model has been the default since v2.7 and the waveguide still takes over if its resources fail to load. The labels just make the order of preference visible in the settings
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
-- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth. The recordings do not all carry one either: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model was fitted on open strings whose recordings do not carry a fundamental either, so the two paths agree where the recording is thin and differ most where the recording is full. Three recordings now answer for twenty-eight of the thirty-one stopped positions between them, so the model is heard at three positions instead of at every second note, and what is thin there is the model, not the recording. Two more recordings, on the twelfth and the twenty-second pin, would cover the rest
+- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth. The recordings do not all carry one either: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model was fitted on open strings whose recordings do not carry a fundamental either, so the two paths agree where the recording is thin and differ most where the recording is full. With the recorded-note switch on, three recordings answer for twenty-eight of the thirty-one stopped positions between them, so the model is heard at three positions instead of at every second note, and what is thin there is the model, not the recording. Two more recordings, on the twelfth and the twenty-second pin, would cover the rest
 - The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The residual layer is a noise layer generated by the model, not a cut from a recording. The recorded stopped notes added in v2.21 cover three positions on each string, and every other position still follows the rule rather than a measurement
 - The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
 - The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
@@ -531,9 +552,9 @@ Source code of a personal project; discussion and learning welcome.
 
 # 电子琵琶 · Electric Pipa
 
-> 界面更新（2026-11-16）：App 打开后先进入可旋转的三维观琴页,再进入二维演奏板。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 至 v2.19;更早的描述对应旧版本。
+> 界面更新（2026-12-16）：App 打开后直接进入自己那把琴的三维高斯泼溅观琴页,点「开始体验」后直达二维演奏板。演奏板上的地球图标回到三维扫描,照片图标打开备用的 Canvas 照片投影页。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 及之后;更早的描述对应旧版本。
 
-一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。所有声音都在手机本地实时算出来,不播放采样库里的音频。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,用梯度下降对真实乐器的录音端到端拟合参数。
+一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。乐器的每个音都在手机本地实时算出来,不播放采样库里的音频;观琴页另有一段随包附带的背景音乐,不属于乐器发声。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,参数从真实乐器的录音里拟合出来。这里的做法是在 Python 里复刻 Swift 内核后做数值优化,不是自动微分训练。
 
 > 个人项目 · 源于自己的习琴需要,在长期练习中持续打磨
 >
@@ -617,8 +638,8 @@ Source code of a personal project; discussion and learning welcome.
 
 **把实录铺开之后。**
 
-- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:三十一个按弦音位里现在有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
-- 十二段录音的电平本来也不齐:同一个音位上比模型低 4 dB 到高 8 dB,差了 12.6 dB。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
+- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:打开按弦实录开关后,三十一个按弦音位里有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
+- 十二段录音彼此差 12.6 dB,最轻的一段要抬 12 dB 才能对上模型在同一音位的响度。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
 - 量出来还发现:录音并不都带基频。原始文件里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有,因为拟合用的空弦录音本身就没有——话筒贴着面板,面板自己的频段听得清楚,弦的低基频传不出来。于是两边都在薄的地方就合得上,在实录饱满的地方差得最开;接缝处薄的是模型,不是录音
 - 每个音位都这样查过:把 128 个音位全部用 App 自己的内核渲一遍,再拿每一个去和它可能来自的三段录音对,每一个都是最近的那段录音重采样出来的,留模型的三个音位三段都不像
 - 在音频线程上读录音不分配内存、也不加锁:那一段按索引直接从槽里取;三个锚点顺序固定,正好夹在两段中间的音位每次启动挑的都是同一段
@@ -643,7 +664,7 @@ Source code of a personal project; discussion and learning welcome.
 
 ### 贡献 7 · 用三维高斯泼溅重建的琵琶模型,全方位看清外观细节
 
-- 观琴页上那把 Pipa 不是画出来的,是被扫出来的:115 张实琴照片重建成的三维高斯泼溅,从整院子的扫描里切出来,吊绳的残留也修掉了。那个模型是几十万个高斯小斑点,每个带着位置、颜色和不透明度,由设备从任意角度渲染,可以转、可以缩放。查看器是一段自包含的 HTML,泼溅数据以 base64 内嵌其中,离线就能跑,不依赖服务器,真机 iPhone 与 iPad 上约 60 fps
+- 观琴页上那把 Pipa 不是画出来的,是被扫出来的:115 张实琴照片重建成的三维高斯泼溅,从整院子的扫描里切出来,吊绳的残留也修掉了。那个模型是几十万个高斯小斑点,每个带着位置、颜色和不透明度,由设备从任意角度渲染,可以转、可以缩放。查看器是一段自包含的 HTML,泼溅数据以 base64 内嵌其中,离线就能跑,不依赖服务器,真机 iPhone 与 iPad 上运行流畅
 - 十一个部位标在这片泼溅上,不是标在示意图上:正面 7 处、背面 3 处、侧面 1 处,每处配中英文的工艺与文化说明。扫描没有真实深度,所以热点按面过滤——不转过去就只出现正面的 7 个——点某个部位时相机对准它并拉近。标注与泼溅分开存是有意的:点击落在泼溅上,由标注说明碰到的是什么,这样两者可以各自改
 - 照片和做成它们的流程也一并公开,重建因此可以重做而不必只靠信任:两套转台照片,115 张来自天台上的一段视频、100 张室内灰色幕布前;拍摄前写下的清单;先用 COLMAP 解位姿再跑 3 万步 3DGS 的脚本;以及 App 渲染的那个泼溅与十一个部位的标注。全部 CC BY 4.0
 - 清单和照片一样重要。琵琶长约一米、漆面反光、有 24 品和四根细弦,是这类重建里最难拍的东西之一:曝光要锁死,因为自动曝光会在结果上留下斑块;偏振镜要装上,因为漆面的高光会被当成几何;焦点一次锁住,因为焦点在帧之间游走会丢掉匹配;相机不动而转动转台。流程还会拒绝在坏结果上训练:COLMAP 注册率低于 80% 就停手,在一台丢掉了大半相机的模型上训练,只等于白烧 GPU
@@ -663,27 +684,27 @@ Source code of a personal project; discussion and learning welcome.
 
 **为什么本项目保留物理内核,而不是训一个神经波形模型。** WaveNet 一类模型能拟合音色,但它是黑箱:模型大、延迟高,而且回答不了「为什么琵琶像琵琶」。可微分物理模型保持可解释,每个参数都是一个可以读出来、写回 Swift 内核的物理量,整套东西还能在 iPhone 上实时跑。
 
-**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。这一步走的是可微分那条路,对应的是波导;实测模态是另一族做法,分音是在录音的频谱里定位出来、再逐个拟合。两族真正交汇的地方,是把张力、刚度、几何这些物理量本身从录音里反演出来,而不是从弦模型里反演。下一步是弦间同情共振,再往后是强拨时音高滑动的张力调制非线性。
+**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。这一步走的是可微分那条路,对应的是波导;实测模态是另一族做法,分音是在录音的频谱里定位出来、再逐个拟合。两族真正交汇的地方,是把张力、刚度、几何这些物理量本身从录音里反演出来,而不是从弦模型里反演。弦间同情共振已经在两套引擎里,六对耦合系数是在空弦上量出来的。强拨时音高上移目前是拟合表,还不是连续的张力调制非线性模型;那一步才是下一步。
 
 ## 系统架构
 
-信号链很短,每一级都在本机完成。主线程只转发意图,声音全部算在音频渲染线程上。
+信号链很短,每一级都在本机完成。主线程只转发意图,声音全部算在音频渲染线程上。观琴页以三维高斯泼溅为主,照片投影留作更轻的备用路径。
 
 ```mermaid
 flowchart TB
     subgraph MAIN ["主线程"]
-        U1["Pipa3DBrowseView（3D 观琴）+ PipaBoardView（2D 演奏）<br/>4 弦 × 32 音位"]
-        U2["PipaView<br/>技法按钮、明暗与音量"]
+        U2["PipaView<br/>画面切换、技法按钮、明暗与音量"]
+        U1["Pipa3DBrowseView（3DGS 观琴,照片投影备用）+ FretboardView（2D 演奏）<br/>4 弦 × 32 音位"]
         U3["AudioEngine (@MainActor)<br/>会话与音频图装配"]
     end
     subgraph AUDIO ["音频渲染线程"]
         Q["SPSC 事件队列<br/>无锁、样本精度"]
-        M["PipaKitSynth<br/>实测模态模型（默认）<br/>按弦实录（可选）"]
+        M["PipaKitSynth<br/>实测模态模型（默认）<br/>按弦实录（可选,默认关）"]
         S1["PipaString × 4<br/>数字波导"]
-        B["PipaBody<br/>五个共振峰"]
+        B["PipaBody<br/>低频搁架 + 五个 peaking 共振"]
         G["总增益"]
     end
-    U1 --> U2
+    U2 --> U1
     U2 --> U3
     U3 -->|"只传意图"| Q
     Q --> M
@@ -696,28 +717,29 @@ flowchart TB
 
 | 阶段 | 职责 | 关键文件 |
 | --- | --- | --- |
-| 交互 | 两段式:可旋转的 3D 观琴页看构造,2D 照片琴面演奏;只有 2D 面接拨弦与扫弦,横划扫弦不再被当作转视角 | `App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift`、`App/Pipa3DGeometry.swift`、`App/FretboardView.swift`（`PipaBoardView`）、`App/PipaView.swift` |
+| 交互 | 两段式:以 3DGS 观琴页看构造,照片投影留作备用;再到 2D 照片琴面演奏。只有 2D 面接拨弦与扫弦,横划扫弦不再被当作转视角 | `App/PipaView.swift`、`App/PipaSplatView.swift`、`App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift`、`App/FretboardView.swift`（`PipaBoardView`）、`App/PipaGeometry.swift` |
 | 音频图装配 | 音频会话、源节点格式、渲染块工厂 | `Audio/AudioEngine.swift` |
-| 事件队列 | 无锁 SPSC 环形缓冲,样本精度调度 | `Audio/AudioEngine.swift`（`PipaAudioCore`） |
+| 事件队列 | 无锁 SPSC 环形缓冲,样本精度调度 | `Audio/PipaAudioCore.swift` |
 | 音源 | 两套模型实现同一个接口,启动时选一套 | `Core/PipaSoundEngine.swift` |
-| 实测弦模型 | 四空弦的分音、拍频对与残余,拟合自录音;按音位整体缩放分音组 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
-| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;空弦仍用拟合模型 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
+| 实测弦模型 | 四空弦的分音、拍频对与残余,拟合自录音;同情共振由琴码耦合到其余三弦,按音位整体缩放分音组 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
+| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;默认关闭,在演奏设置里打开,且只在实测模型下可用 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
 | 弦模型 | 数字波导、环路低通、全通分数延迟 | `Core/PipaString.swift` |
-| 琴体 | 五个共振峰、Commuted Synthesis | `Core/PipaBody.swift` |
-| 四弦引擎 | 分弦音色梯度、技法调度 | `Core/PipaSynth.swift` |
+| 琴体 | 低频搁架加五个 peaking 共振、Commuted Synthesis | `Core/PipaBody.swift` |
+| 四弦引擎 | 分弦音色梯度、同情共振耦合、技法调度 | `Core/PipaSynth.swift` |
 | 音位表 | 定弦、六相二十五品、音高换算 | `Core/PipaTuning.swift` |
 
 ## 核心功能
 
-| 模块 | 说明 |
-| --- | --- |
-| 观琴页 | 可旋转、可双指缩放的 3D 琵琶,正反面用真琴照片贴图,侧面显示面板与背板之间的肋板带。三面共 11 个部位,每个配一段讲工艺与文化的中英介绍;点亮后先出部位名称,再点名称展开介绍 | `App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift` |
+| 模块 | 说明 | 关键文件 |
+| --- | --- | --- |
+| 观琴页 | 用自己琴的三维高斯泼溅重建,可旋转、可缩放,查看器自包含在 App 内。正、背、侧三面共 11 个部位,每个配一段讲工艺与文化的中英介绍;点亮后先出部位名称,再点名称展开介绍。早期只用两张照片的投影视图留作更轻的备用路径 | `App/PipaSplatView.swift`、`App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift` |
 | 演奏琴面 | 2D 照片指板,四根带垂度的弦、六相二十五品;弦附近任意位置按下发最近音位,横划四弦扫弦 | `App/FretboardView.swift`、`App/PipaGeometry.swift` |
-| 技法按钮 | 拂弦、扫弦、轮指、弹挑、止音,全部走样本精度事件队列 |
-| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是把模型移调过去。空弦和其余音位仍走拟合模型,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
-| 音色与音量 | 明暗滑块统一移动四弦环路低通,音量滑块移动总增益,都在下一个渲染样本生效 |
-| 离线渲染器 | 命令行工具,做全音域音准校验并写出 7 段演示 WAV |
-| 实时安全 | 无锁事件队列、渲染线程零分配、确定性激励源 |
+| 技法按钮 | 拂弦、扫弦、轮指、弹挑、止音,全部走样本精度事件队列。连续模式让轮指与弹挑一直演奏,点琴弦或音位就换弦换品;音位面板用于高把位精确演奏 | `App/PipaView.swift`、`Audio/PipaAudioCore.swift` |
+| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是把模型移调过去。默认关闭,在演奏设置里打开;空弦和其余音位仍走拟合模型,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
+| 音色与音量 | 波导上明暗滑块移动四弦环路低通,实测模型上改成调分音权重;两者都从下一次拨弦生效。音量滑块移动总增益 | `Core/PipaString.swift`、`Core/PipaKitSynth.swift`、`Audio/AudioEngine.swift` |
+| 观琴页音频 | 观琴页有一段随包附带的背景音乐,与乐器共用音频会话,但不属于乐器发声,也不随仓库发布 | `App/PipaSplatView.swift` |
+| 离线渲染器 | 命令行工具,做全音域音准校验并写出 7 段演示 WAV | `Renderer/main.swift` |
+| 实时安全 | 无锁事件队列、渲染线程零分配、确定性激励源 | `Audio/PipaAudioCore.swift`、`Core/PipaString.swift` |
 
 ## 技术栈
 
@@ -726,57 +748,69 @@ flowchart TB
 - Commuted Synthesis 的卷积用 Accelerate 框架的 `vDSP_conv`
 - 会话优先 48 kHz,源节点跟随引擎真实输出格式;音高以 Hz 定义,换采样率仍正确
 - 离线渲染器是纯 Swift,用 `swiftc` 手工编译,不在 Xcode target 里
-- 观琴页与演奏琴面都是 SwiftUI Canvas 视图。观琴页把真琴照片作 3D 相机投影,可旋转、可双指缩放,带 11 个语义部位热点;演奏琴面是平面照片,弦、32 个音位与命中测试在 `App/PipaGeometry.swift`。无第三方绘图依赖
+- 3DGS 观琴页用 `WKWebView` 跑一段自包含的 HTML/WebGL 查看器,泼溅数据以 base64 内嵌,不依赖网络。照片投影视图与演奏琴面是 SwiftUI Canvas 视图,演奏琴面的弦、32 个音位与命中测试在 `App/PipaGeometry.swift`。演奏路径无第三方绘图依赖;3DGS 查看器是随包附带的一份资产
 
 ## 项目结构
+
+下面是已发布到仓库的目录树。`Scanning/`、`Models/`、`UIBackups/`、`UIPreviews/`、`.push-prep/` 和 `.backups/` 只留在本地,不进仓库。
 
 ```
 ElectricPipa/
 ├── Core/                     # 纯 Swift DSP 内核,无第三方依赖
 │   ├── PipaTuning.swift      # 定弦、六相二十五品（32 音位）、音高换算
 │   ├── PipaString.swift      # 单弦数字波导,含上述三处修正
-│   ├── PipaBody.swift        # 琴体共振峰、Commuted Synthesis、Biquad
-│   ├── PipaSynth.swift       # 四弦引擎、扫弦与轮指调度
+│   ├── PipaBody.swift        # 低频搁架、五个 peaking 共振、Commuted Synthesis、Biquad
+│   ├── PipaSynth.swift       # 四弦引擎、同情共振、技法调度
 │   ├── PipaSoundEngine.swift # 两套音源共同实现的接口
 │   ├── PipaKitModel.swift    # 实测模态模型的解码与合法性检查
 │   ├── PipaKitVoice.swift    # 一个音:分音、拍频对、残余、拨弦加权、止音淡出
-│   ├── PipaKitSynth.swift    # 四路实测声部、琴码耦合、立体声混音
+│   ├── PipaKitSynth.swift    # 四路实测声部、同情共振、立体声混音
 │   ├── PipaRecordedNotes.swift # 读取按弦实录并测量它们的音高
 │   ├── PipaRecordedPlayer.swift # 把一段实录播到 App 报的那个音高上
-│   ├── RecordedNotes/        # 按弦实录与其来源记录
+│   ├── RecordedNotes/        # 十二段实录与其来源记录
 │   ├── KitResources/         # model.json 与四条残余层（ElectricPipaKit 1.0.0）
 │   └── WavFile.swift         # 24-bit WAV 读写
 ├── Audio/
-│   └── AudioEngine.swift     # AVAudioEngine 实时渲染、无锁事件队列
+│   ├── AudioEngine.swift     # AVAudioEngine 实时渲染、会话与渲染块工厂
+│   └── PipaAudioCore.swift   # 无锁 SPSC 事件队列、样本精度调度
 ├── App/                      # SwiftUI 界面
+│   ├── Assets.xcassets/      # 真琴正反面照片
 │   ├── ElectricPipaApp.swift
-│   ├── PipaView.swift        # 两段式:观琴(3D)与演奏(2D)
-│   ├── Pipa3DBrowseView.swift # 观琴页、热点名称与中英介绍、呼吸亮点
+│   ├── PipaView.swift        # 两段式:观琴(3DGS)与演奏(2D)
+│   ├── PipaSplatView.swift   # 承载自包含 3DGS 查看器的 WKWebView
+│   ├── SplatResources/       # 3DGS 查看器 HTML;背景音乐只留本地
+│   ├── Pipa3DBrowseView.swift # 照片投影备用视图、热点名称与中英介绍
 │   ├── PipaPartAnnotations.swift # 正反侧三面 11 个部位与双语工艺介绍
 │   ├── FretboardView.swift   # 2D 照片琵琶面板:琴身、琴弦、音位、触摸手势
-│   ├── Pipa3DGeometry.swift  # 3D 几何:四段弦、32 个品平面、相机、射线求交命中
+│   ├── Pipa3DGeometry.swift  # 备用投影的 3D 几何:四段弦、32 个品平面、相机、射线求交
 │   ├── PipaGeometry.swift    # 2D 面板几何与命中测试
 │   ├── Pipa3DBoardView.swift # 早期 3D 演奏琴面,保留作参考
 │   └── Info.plist
 ├── Scripts/                  # 离线校验、录音分析与参数拟合
+│   ├── compare-sounds.swift
 │   ├── verify-ui-geometry.swift
 │   ├── verify-3d-geometry.swift
 │   ├── verify-3d-app-geometry.swift
+│   ├── verify-force-model.swift
 │   ├── verify-kit-model.swift # 移植保真度、音高、拨弦点、开销、内核级渲染、试听文件
 │   ├── kit-fixtures/         # 音色包自带的基准采样与峰值
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
+│   ├── pack_recordings.py
 │   ├── prepare_back_asset.py
-│   ├── verify-recorded-pitch.swift # 校验实录音高的测量
+│   ├── verify-recorded-pitch.swift # 校验实录音位的测量
 │   ├── verify-recorded-playback.swift # 校验拉伸之后播放出来的音高
 │   ├── render-recorded-compare.swift # 把实录与模型两条路并排渲出来
 │   └── fit/                  # 逐谐波拟合琴弦与琴体参数
 ├── Docs/                     # 乐器与录音的图示
 ├── Recordings/               # 采集协议、录音记录与拟合参数表
 ├── INTEGRATION_2026-12-10.md # 按弦实录这次整合的变更说明
+├── UI-UPDATE.md
 ├── Renderer/
 │   └── main.swift            # 离线渲染器、音准校验、演示 WAV 输出
 ├── PipaAudio/                # 渲染器运行时写出
+├── pipa_A.jpg
+├── pipa_B.jpg
 └── ElectricPipa.xcodeproj    # 标准 Xcode 工程,Cmd+R 即跑
 ```
 
@@ -784,7 +818,7 @@ ElectricPipa/
 
 **App**
 
-1. 用 Xcode 15 或更高版本打开 `ElectricPipa.xcodeproj`。
+1. 用 Xcode 16 或更高版本打开 `ElectricPipa.xcodeproj`。
 2. 选 iPhone 模拟器或真机,Cmd+R 运行。
 3. 首次发声需要一次用户手势（点一下指板）——音频会话设为 `.playback`,iOS 要求它由手势启动。
 
@@ -918,7 +952,7 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 ### v2.9 · 把真琴的扫描放进观琴页（2026-11-23）
 
 - 观琴页多了一个立方体按钮,点开是一个 WebGL 查看器,里面是从 115 张照片重建的自己那把 Pipa 的三维高斯扫描。模型从整院子的扫描里切出来,只留下琴本身,吊绳残留也修掉了
-- 查看器是一个自包含的 HTML 文件,模型内嵌其中,真机上离线就能跑,不依赖服务器,iPhone 与 iPad 上约 60 fps
+- 查看器是一个自包含的 HTML 文件,模型内嵌其中,真机上离线就能跑,不依赖服务器,iPhone 与 iPad 上运行流畅
 - 让它进 WKWebView 要处理几处细节:页面改成从字符串加载而不是文件 URL,绕开沙箱报错;资源查找同时兼容 group 与 folder reference 两种导入方式;网页手势不再吞掉触摸,拖动能转动琴身;浮层让点击穿透到画布
 - App 现在声明全部四个方向
 
@@ -1021,10 +1055,10 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 
 ### v2.23 · 三段录音,二十八个音位（2026-12-12）
 
-- 那三段录音以前只管三个音位。一段录音拉开五个半音之内音色不变,所以现在每段也管邻居:相五管第一到第十,品六管第七到第十七,品十八管第十九到第二十九。三十一个按弦音位里现在有二十八个由录音来播。以前那三段是海中的孤岛,前后都是模型音;现在连成一整片,只剩三个音位留给模型
+- 那三段录音以前只管三个音位。一段录音拉开五个半音之内音色不变,所以现在每段也管邻居:相五管第一到第十,品六管第七到第十七,品十八管第十九到第二十九。打开按弦实录开关后,三十一个按弦音位里有二十八个由录音来播。以前那三段是海中的孤岛,前后都是模型音;现在连成一整片,只剩三个音位留给模型
 - 拉伸靠重采样,所以动的只有音高。一段录音比它那个品位的等律音高几个音分,播放时被拉回 App 报的音名,这跟拟合的空弦本来就在用的处理一样
 - 拉过的音现在在录音结束时结束,不再是数够固定帧数就停。之前往下拉的音会丢掉最后六分之一的余音,往上拉的会提前收尾。现在时长跟着速率走:原速 8.00 秒,下拉三半音 9.51 秒,上拉 6.73 秒
-- 十二段录音的电平本来也不齐:同一个音位上,比模型低 4 dB 到高 8 dB,差了 12.6 dB。所以接缝一半是音色、一半是响度。现在每段录音都按模型给同一个音的响度做了校准,两条路处处差在 2.7 dB 以内,大部分在一个分贝以内。校准最大的一段是缠弦的高把位,那段录音本来就轻;这批录音的底噪比乐音低 39 到 56 dB,抬起来也不会把底噪带出来
+- 十二段录音彼此差 12.6 dB,最轻的一段要抬 12 dB 才能对上模型在同一音位的响度。所以接缝一半是音色、一半是响度。现在每段录音都按模型给同一个音的响度做了校准,两条路处处差在 2.7 dB 以内,大部分在一个分贝以内。校准最大的一段是缠弦的高把位,那段录音本来就轻;这批录音的底噪比乐音低 39 到 56 dB,抬起来也不会把底噪带出来
 - 仍然走移调模型的是空弦、品十二、品二十四、品二十五。那几处基频仍比最强分音低 30 到 70 dB,接缝听起来就是这个样
 - 再录两段就能全补上:品十二和品二十二。射程放到四个半音,六个锚点就把除相一以外的全部按弦音位盖住
 - 校验方式是把四根弦的 128 个音位全部用 App 自己的内核渲一遍,再拿每一个渲出来的音位去和它可能来自的三段录音对:每一个都是最近的那段录音重采样出来的,留模型的三个音位则三段都不像
@@ -1033,10 +1067,18 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 录音链路大概是低把位没有基频的原因:话筒贴着面板,面板自己的频段辐射得好,弦的低基频辐射得差。按弦音越高,面板越能把它带出来,所以基频在琴颈下段没有、在上段最强。低把位换远一点的话筒摆位重录,基频能回来——接缝反而会更大,因为错的是模型
 - 三个锚点的顺序也定死了。正好夹在两段录音中间的音位,每次启动都得挑同一段,而字典是不保顺序的
 
+### v2.24 · 开门就是三维扫描（2026-12-16）
+
+- App 启动时直接进自己那把琴的三维高斯泼溅页,不再是 Canvas 照片投影页。扫描呈现的是琴真正的样子,照片投影留作照片图标后面的一层轻量备用视图
+- 扫描页的按钮现在写成「开始体验」。以前叫「完成」,只是关掉这一层,把人留在观琴页;现在直接进二维演奏板,从看到琴到弹琴只要点一下
+- 演奏板上留了两个回看入口:地球图标回三维扫描,照片图标打开 Canvas 照片投影页;设置里也有这两项。原来的旋转图标撤掉了,因为不再有需要转进去的观琴页
+- 从 Canvas 页点立方体仍然进三维扫描,那边的「开始体验」同样落到演奏板。无论从哪个视图过来,这个按钮最后都在琴弦上
+- 声音选择现在按角色标注两套音色:实测模态标为默认,波导模型标为备用。实际发声没有变——实测模态从 v2.7 起就是默认,资源加载失败时仍由波导接管。标注只是把这套先后关系显示出来
+
 ## 已知限制 / 待改进
 
 - 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
-- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB。但实录也不都带基频:原始录音里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型是在空弦录音上拟合的,而那些空弦录音本身也没有基频,所以两边都在薄的地方就合得上,在实录饱满的地方差得最开。三段录音现在合起来管住三十一个按弦音位里的二十八个,模型只在三个音位上出现,而不是隔一个音位就出现一次;而且那几处薄的是模型,不是录音。再录两段(品十二、品二十二)就能把剩下的补齐
+- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB。但实录也不都带基频:原始录音里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型是在空弦录音上拟合的,而那些空弦录音本身也没有基频,所以两边都在薄的地方就合得上,在实录饱满的地方差得最开。打开按弦实录开关后,三段录音合起来管住三十一个按弦音位里的二十八个,模型只在三个音位上出现,而不是隔一个音位就出现一次;而且那几处薄的是模型,不是录音。再录两段(品十二、品二十二)就能把剩下的补齐
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
 - 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。残余层是模型生成的噪声层,不是从录音里剪下的一段。v2.21 加进来的按弦实录覆盖每根弦的三个把位,其余品位走的仍然是规则,不是测量
 - 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下

@@ -11,8 +11,8 @@ import SwiftUI
 /// 抢走扫弦。
 ///
 /// 琴面独占一层铺满整个视图，标题、名称与介绍都是浮层，不切走它的高度。
-/// 正面与背面都贴真琴照片，侧面的肋板暂用解析几何绘制。日后换成真正的
-/// 3DGS 资产只需替换本文件的 Canvas 绘制，部位介绍与进入演奏的流程不受影响。
+/// 正面与背面都贴真琴照片，侧面的肋板暂用解析几何绘制。这是备用的 Canvas
+/// 照片投影页；主观琴入口是 3DGS splat，本页只在想要轻量预览时打开。
 
 private struct BrowsePinchState {
     var scale: CGFloat = 1
@@ -132,7 +132,9 @@ struct Pipa3DBrowseView: View {
         }
         .background(PipaPalette.paper)
         .foregroundStyle(PipaPalette.ink)
-        .fullScreenCover(isPresented: $showSplat) { PipaSplatSheet() }
+        .fullScreenCover(isPresented: $showSplat) {
+            PipaSplatSheet { showSplat = false; onEnterPlay() }
+        }
     }
 
     // MARK: - Face
