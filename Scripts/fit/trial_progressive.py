@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/17.
+
 """Isolated experiment: can progressive excitation reproduce the pipa attack?
 
 Target (robust, 3-take median, 1-period smoothed, steady=1):

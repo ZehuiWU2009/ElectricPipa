@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Created by Zehui Wu (吴泽荟) on 2026/11/13.
+
 """Export ordered 3D fret anchors from an SGDC / Gaussian Grouping PLY.
 
 Offline calibration stage for the ElectricPipa 3DGS plan.

@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/17.
+
 """Sympathetic ringing of the three strings that were not plucked.
 
 A plucked string drives the bridge; the bridge drives every other open string

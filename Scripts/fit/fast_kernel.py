@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Numba-JIT fast kernel for fitting. Numerically equivalent to pipa_kernel.py
 but uses plain float64 state internally during optimisation (the float32 cast in
 the Swift kernel changes results by <1e-5, far below the fitting tolerance).

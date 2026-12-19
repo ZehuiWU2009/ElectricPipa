@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Measure the stopped-string recordings: pitch, harmonic series, decay.
 
 The force-level batch covers the four open strings, but it says nothing about

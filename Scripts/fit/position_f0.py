@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Find the true fundamental of each stopped-string recording.
 
 Autocorrelation and plain harmonic summation both lock onto a harmonic instead

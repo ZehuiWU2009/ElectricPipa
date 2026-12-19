@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Compare the Swift kernel against the recordings, in the settled part of a note.
 
 The window is 0.15 to 0.50 s after the attack. That is where the note has

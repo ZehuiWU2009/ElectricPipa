@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Turn the photographed back of the Pipa into the asset used by the browse view.
 
 pipa_B.jpg was shot against a pale cloth. The wood is far redder than the

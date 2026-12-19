@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Put the two waveguide fits and the recording itself side by side.
 
 Three things are compared, on the same measure, so that the numbers mean the

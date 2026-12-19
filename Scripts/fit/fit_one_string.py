@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """End-to-end fit of one string's brightness/decay against a real pluck.
 
 Usage: python3 fit_one_string.py

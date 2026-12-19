@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Fit one open string against its recording, on a loss that can only see the
 string's own harmonic series.
 

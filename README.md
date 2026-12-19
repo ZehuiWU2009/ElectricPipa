@@ -20,7 +20,13 @@ I have played the Pipa since childhood. Most software instruments cover the West
 
 An earlier project of mine, PluckBuddy, helps a learner practise the Pipa, but it has a catch: you need a real instrument in hand. When I tried to share it with people around me, I found that most had never heard of the Pipa, and with no instrument at home they could not use the app at all. The barrier was owning the instrument itself. So I decided to build the instrument in software — one that anyone can open on a phone and hear, see, and play without a Pipa of their own.
 
-The recordings the model was fitted from are published as well, in [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings): 133 files, 27 minutes, two stages — a check on the recording conditions, and then a tone experiment covering the open strings at three levels of force, three stopped positions on each string, and the techniques. CC BY 4.0.
+## Related repositories
+
+| Repository | What it holds | How it relates to this app |
+|---|---|---|
+| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | This repository: the iOS app, the real-time engines and the 3DGS viewer | Consumes fitted parameters and recorded-note anchors; it does not publish the raw recordings |
+| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 cut wav files, 744 MB, in three stages: a recording check, a tone experiment, and a position ladder (ZOOM0041–0046) | The common measurement source. Stages 1–2 fitted the waveguide and the app's measured modal engine; stage 3 supplied the anchors for the separate `ElectricPipaKit-2.0.0` kit and the material for the attack-enhancement research in `ElectricPipa-Modal`. CC BY 4.0 |
+| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | My modal-fitting and attack-enhancement work: two fitted kits (`ElectricPipaKit` 1.x and 2.0.0) plus the offline attack-enhancement experiments (a pitch-aligned residual method, 44-note quality criteria, a parameterisation route and the negative results) | Studies the separate `ElectricPipaKit-2.0.0` kit, **not** the engine shipped in this app. The experiments read stage-3 recordings; nothing there is merged into the app or changes the dataset |
 
 The Pipa on the viewing page is not a mesh but a Gaussian splat, and the photographs it was reconstructed from are published in [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan): 215 turntable frames, the shooting plan written before they were taken, the reconstruction scripts, and the splat the app renders. CC BY 4.0.
 
@@ -565,7 +571,13 @@ Source code of a personal project; discussion and learning welcome.
 
 我之前做的一个项目 PluckBuddy 是琵琶陪练工具,但它有个前提:手里得有一把真琴。想把它分享给身边人时我发现,多数人根本不认识琵琶,家里也没有琴,于是这个 App 就用不上——门槛卡在「得先有一把琴」上。所以我决定在软件里造一把:打开手机就能听、能看、能弹,不需要自己有琵琶。
 
-模型所依据的录音也一并公开了,在 [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings):133 个文件、27 分钟,分两个阶段——先是试录检查,再是音色试验,涵盖空弦的三档力度、每根弦三个按弦位置,以及技法。CC BY 4.0。
+## 相关仓库
+
+| 仓库 | 内容 | 与本项目 App 的关系 |
+|---|---|---|
+| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | 本仓库：iOS App、实时合成内核与三维泼溅观琴页 | 使用拟合参数与录音音位锚点，不公开原始录音 |
+| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 个切分 wav、744 MB，分三阶段：试录检查、音色试验、把位阶梯（ZOOM0041–0046） | 共同实测来源。阶段一、二用于拟合波导与 App 的实测模态音色；阶段三提供了独立 `ElectricPipaKit-2.0.0` 参数包的锚点与 `ElectricPipa-Modal` 起音增强实验的素材。CC BY 4.0 |
+| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | 我的模态拟合与起音增强工作：两代拟合套件（`ElectricPipaKit` 1.x 与 2.0.0）加上离线起音增强实验（音高对齐残差方法、44 音质量判据、参数化路线与负面结果） | 研究对象是独立的 `ElectricPipaKit-2.0.0` 参数包，**不是**本 App 当前内核。起音实验读取阶段三录音，成果未并入 App，也不改动数据集 |
 
 观琴页上那把琵琶不是网格而是一片高斯泼溅,重建它所用的照片公开在 [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan):215 张转台照片、拍摄前写下的拍摄计划、重建脚本,以及 App 渲染的那个泼溅。CC BY 4.0。
 

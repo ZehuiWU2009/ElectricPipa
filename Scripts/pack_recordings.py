@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Pack the cut recordings into one archive, ready to be copied to a drive.
 
 The archive holds every batch that has been cut: the wav files themselves, the

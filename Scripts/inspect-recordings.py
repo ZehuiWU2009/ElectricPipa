@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Created by Zehui Wu (吴泽荟) on 2026/10/20.
+
 """Read-only level inspection of integer PCM WAV; no external dependencies.
 No automatic trimming, normalization, channel mixing or sound-quality verdict.
 """

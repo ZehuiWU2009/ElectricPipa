@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Fit the per-string parameters against the steady part of the note.
 
 The first fits measured the harmonic series over 0.10 to 1.60 s. That window

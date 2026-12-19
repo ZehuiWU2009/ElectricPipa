@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Fit the per-string parameters against one shared body.
 
 The body is a property of the instrument, not of a string: all four strings

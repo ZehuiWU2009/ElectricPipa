@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Fit the per-string parameters against a batch of recordings.
 
 The open-string fit that is currently in the engine was measured against the

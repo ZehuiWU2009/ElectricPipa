@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """The measured modal model, rendered the same way the app renders it.
 
 This is a transcription of `PipaKitVoice` in Swift, so that the parameters of

@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/17.
+
 """Fit the six bridge couplings from the cross-string levels in the recordings.
 
 The target is the same narrow-window peak measurement used for the direct

@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Fit how brightness depends on how hard the string is plucked.
 
 Until now the engine treated velocity as loudness only: `pluck(amplitude:)`

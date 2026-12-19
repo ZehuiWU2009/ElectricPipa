@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Fit brightness, decay and the five body resonance peaks against one real pluck."""
 import sys, numpy as np, json, os
 from scipy.optimize import differential_evolution, minimize

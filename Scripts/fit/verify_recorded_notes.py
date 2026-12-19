@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/10.
+
 """Check the recorded stopped notes against what the app expects.
 
 The recordings cover three places on each string, labelled by how high up the

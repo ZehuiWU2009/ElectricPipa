@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/17.
+
 """Derive a per-string transient gain curve from the real recordings.
 
 NOT ADOPTED. Kept for the record only. Automatic onset detection is unreliable

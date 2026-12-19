@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/11/16.
+
 """Python mirror of the ElectricPipa Swift DSP kernel, for offline fitting.
 
 The arithmetic deliberately follows Swift's Float (float32) / Double (float64)

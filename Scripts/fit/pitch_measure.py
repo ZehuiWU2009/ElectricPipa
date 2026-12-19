@@ -1,3 +1,5 @@
+# Created by Zehui Wu (吴泽荟) on 2026/12/8.
+
 """Find the fundamental of a single plucked note, by harmonic concentration.
 
 Three earlier attempts at this failed and it is worth recording why, because
