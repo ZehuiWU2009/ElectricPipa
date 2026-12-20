@@ -1,3 +1,5 @@
+> Sound model update (2026-12-20): the default voice is now ElectricPipaKit 2.0.0 — 128 fitted notes, each a sum of 17 to 30 damped oscillators — with the final6 attack residual layer on its 44 measured anchors. The earlier open-string modal engine is retired. See v2.25 and Contribution 4 below.
+>
 > Interface update (2026-12-16): the app opens on the 3D Gaussian splat of my own instrument. The 开始体验 button on that page leads straight into the 2D board for playing. The globe icon in the player returns to the scan; the photo icon opens the older Canvas photo board as a backup. Plucking and strumming happen only in 2D, so a sideways strum is never read as a camera rotation. See v2.2 and later below; older descriptions document previous versions.
 
 # Electric Pipa · 电子琵琶
@@ -9,7 +11,7 @@
 
 # Electric Pipa
 
-A physical-modelling synthesiser for the Pipa that runs on iPhone and iPad. Every note of the instrument is computed on the device, in real time, from a model of the string rather than streamed from a sample library; the viewing page carries a bundled background-music track, which is not part of the instrument. Two models ship. The first is a Karplus-Strong digital waveguide that synthesises each note from its equations, and it still covers all 32 positions of all four strings. The second, the default since v2.7, is a modal model measured from my own instrument: 44 to 90 partials per string, each with its own attack and decay, fitted from recordings and checked sample by sample against the take that was accepted by ear. The direction of travel is the 2020s differentiable physical modelling paradigm: keep the physical equations and obtain their parameters from recordings. The fitting here is numerical optimisation in a Python mirror of the Swift kernel, not an autodiff training pipeline.
+A physical-modelling synthesiser for the Pipa that runs on iPhone and iPad. Every note of the instrument is computed on the device, in real time, from a model of the string rather than streamed from a sample library; the viewing page carries a bundled background-music track, which is not part of the instrument. Two models ship. The first is a Karplus-Strong digital waveguide that synthesises each note from its equations, and it still covers all 32 positions of all four strings. The second, the default since v2.7 and since v2.25 the ElectricPipaKit 2.0.0 modal model, is fitted from my own recordings: 128 notes, each a sum of 17 to 30 sinusoidal oscillators with their own initial phase and piecewise-linear amplitude envelope — 44 positions measured on the instrument, 80 interpolated between them, 4 at the top fret extrapolated — and the 44 measured positions carry a 3 s attack residual layer from the final6 chain: the take minus its sinusoidal reconstruction, pitch-aligned and added back to restore the broadband touch and the tail resonance that pure sines cannot carry. The direction of travel is the 2020s differentiable physical modelling paradigm: keep the physical equations and obtain their parameters from recordings. The fitting here is numerical optimisation in a Python mirror of the Swift kernel, not an autodiff training pipeline.
 
 > Personal project · grown out of my own Pipa practice, still evolving
 >
@@ -24,9 +26,9 @@ An earlier project of mine, PluckBuddy, helps a learner practise the Pipa, but i
 
 | Repository | What it holds | How it relates to this app |
 |---|---|---|
-| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | This repository: the iOS app, the real-time engines and the 3DGS viewer | Consumes fitted parameters and recorded-note anchors; it does not publish the raw recordings |
-| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 cut wav files, 744 MB, in three stages: a recording check, a tone experiment, and a position ladder (ZOOM0041–0046) | The common measurement source. Stages 1–2 fitted the waveguide and the app's measured modal engine; stage 3 supplied the anchors for the separate `ElectricPipaKit-2.0.0` kit and the material for the attack-enhancement research in `ElectricPipa-Modal`. CC BY 4.0 |
-| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | My modal-fitting and attack-enhancement work: two fitted kits (`ElectricPipaKit` 1.x and 2.0.0) plus the offline attack-enhancement experiments (a pitch-aligned residual method, 44-note quality criteria, a parameterisation route and the negative results) | Studies the separate `ElectricPipaKit-2.0.0` kit, **not** the engine shipped in this app. The experiments read stage-3 recordings; nothing there is merged into the app or changes the dataset |
+| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | This repository: the iOS app, the real-time engines and the 3DGS viewer | Ships the fitted 2.0.0 pack, the final6 attack layer and the recorded-note anchors; it does not publish the raw recordings |
+| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 cut wav files, 744 MB, in three stages: a recording check, a tone experiment, and a position ladder (ZOOM0041–0046) | The common measurement source. Stages 1–2 fitted the waveguide; stage 3 supplied the anchors for the `ElectricPipaKit-2.0.0` pack and the material for the final6 attack layer now shipped here. CC BY 4.0 |
+| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | My modal-fitting and attack-enhancement work: two fitted kits (`ElectricPipaKit` 1.x and 2.0.0) plus the offline attack-enhancement experiments (a pitch-aligned residual method, 44-note quality criteria, a parameterisation route and the negative results) | The source of the engine this app now plays: the 2.0.0 kit and the frozen `final6` result are reproduced here from its scripts and data. The 1.x kit and the rejected experiments stay there as the method record |
 
 The Pipa on the viewing page is not a mesh but a Gaussian splat, and the photographs it was reconstructed from are published in [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan): 215 turntable frames, the shooting plan written before they were taken, the reconstruction scripts, and the splat the app renders. CC BY 4.0.
 
@@ -72,7 +74,7 @@ The loop low-pass has unity gain at DC, where decay runs tens of times slower th
 
 The four strings are separate digital waveguides. They are mixed and then fed through the body filter bank together, because on a real instrument all four strings couple into one box, so the body is applied once rather than once per string.
 
-This is the waveguide's account of the box: the measured model carries the same box inside its fitted partials instead (Contribution 4).
+This is the waveguide's account of the box: the modal model carries the same box inside its fitted partials instead (Contribution 4).
 
 - A low-shelf filter and five peaking filters stand in for the resonances of the half-pear-shaped wooden box (air cavity, soundboard bending modes, high-frequency brightness), and they form the tonal skeleton that says this is a Pipa and not a guitar (`PipaBody.swift`). Their frequencies and gains are fitted from recordings rather than guessed.
 - Commuted synthesis is provided: the very short excitation is convolved with the body impulse response once using `vDSP_conv` from Accelerate, and the result drives the string model. The timbre is equivalent while the cost drops by two or three orders of magnitude. The impulse response can either be measured on a real instrument or synthesised from the filter bank as a fallback (`synthesizeImpulseResponse`).
@@ -88,28 +90,33 @@ The techniques are scheduled in the audio core and work with either model; what 
 - The offline renderer (`Renderer/main.swift`) verifies tuning across the whole range: open strings within ±0.2 cents, all 128 positions within 0.00 cents by the analytic method, and the high register within ±0.5 cents under autocorrelation. All far inside the roughly ±5 cents a human ear can resolve. The check plucks at the softest recorded force, because a hard stroke pulls the string up in pitch and the check is about the delay line rather than about the playing
 - The renderer writes seven 24-bit WAV pieces to `PipaAudio/` when it runs: open strings, a pentatonic scale, tremolo, strum, a push-pull slide, a short phrase, and the synthesised body impulse response. They are outputs of the run rather than files in the repository
 
-### Contribution 4 · A second voice: the instrument as it was measured, and what the recordings changed
+### Contribution 4 · A second voice: 128 fitted notes, and the attack layer sines cannot carry
 
-**The measured model.**
+**The 2.0.0 modal model.**
 
-- The four open strings also ship as a modal model measured from the takes: 44 to 90 partials per string, each with a fast and a slow decay, near-neighbour split pairs for the beating, a stereo gain and phase per partial, and a 1.5 s residual layer for the noise the partials cannot carry. Every number comes from fitting my own recordings; nothing in it is hand-tuned.
-- The model is checked against the take it was fitted to, sample by sample: 576,000 frames per string, maximum error 6e-10, which is the rounding of the 24-bit file itself. What it plays is therefore the sound that was accepted by ear, not an approximation of it.
-- A fitted open string only covers one pitch, so the rest of the range is reached by scaling the whole partial stack, and the pluck point weighs each partial by the node the pick leaves under it. At the measured pluck spot both steps are exactly the identity, so the neutral note is the accepted one; away from it the tone moves the way a string does.
-- Three stopped positions on each string were recorded on the instrument and are played as themselves: a fifth, an octave and two octaves above the open string. Each recording is measured before it is played, so it can be stretched onto the pitch the app names, and it is played inside the app's own render loop rather than through a second player, so the mix goes through one path and one master gain
+- The default voice is ElectricPipaKit 2.0.0. Four strings by 32 stops, 128 notes in all, are synthesised from one parameter pack: each note is a sum of 17 to 30 damped sinusoidal modes (24 on average), each with its own frequency, initial phase and piecewise-linear amplitude envelope. There are no audio files and no recording bank behind it, and every number was fitted from recordings of my own instrument.
+- Forty-four of the 128 positions were measured, eleven per string: the open string, xiang 5, and frets 1, 3, 6, 9, 12, 15, 18, 21 and 24. For each take the fundamental is located jointly from the first several harmonics, peaks are searched near every harmonic and up to 24 partials are kept with their envelopes taken by complex demodulation; a partial that keeps undulating, like the fourth string's fret-18 pair 439.70 and 441.06 Hz, 1.36 Hz apart, is tracked mode by mode. The other 80 positions are interpolated between those anchors, and the four at fret 25 reuse fret 24's timbre raised one semitone. The fitting report states plainly that measurements on the 44 positions do not extrapolate to the other 84, and I do not claim them there
+- The kit's voice is kept as it was voiced: the note starts at frame 0 with the leading alignment silence of the audition files removed, opens with a 2 ms linear fade and a 4 ms sine-squared fade, follows its fitted envelopes, ends with a fade over the last 100 ms of an eight-second lifetime, and is mono. Two app-side controls sit on top: brightness tilts each mode by (f / 1000 Hz)^tilt, and pluck position reweights each mode by the node the pick leaves under it, |sin(kπp)| against the neutral spot 0.25 of the speaking length. At the neutral settings both are exactly the identity, so the note that sounds is the fitted one
+- The pack is byte-identical to the `clean.json` published with the fitting scripts (SHA-256 18d42c83…, 11 MB) and is checked on load: 128 notes, every mode inside the audio band with a monotone envelope starting from zero
 
-**What putting the recordings in changed.**
+**The final6 attack layer.**
 
-- A recording stretched by up to five semitones keeps its timbre, so each of them answers for its neighbours as well: twenty-eight of the thirty-one stopped positions come from a recording once the recorded-note switch is on, and the model is left with three of them. The stretch is resampling, so only the pitch moves, and a stretched note ends when the recording ends — a stretched-down note rings longer and a stretched-up one shorter, the way a slowed recording does
-- The twelve recordings did not come out at the same level either: 12.6 dB apart from one another, with the quietest one needing a 12 dB lift to match the model at the same note. Each one is now trimmed to the level the model puts that note at, and the two paths agree within 2.7 dB everywhere. The room noise in these takes sits 39 to 56 dB below the note, so the largest trim does not bring it up with it
-- What the measurement also showed is that the recordings do not all carry a fundamental: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model path carries none either, because the open-string takes it was fitted on do not have one — a microphone close to the soundboard hears the panel's own range well and a string's low fundamental poorly. So the two paths agree where the recording is thin and differ most where the recording is full, and at the seams it is the model that is thin, not the recording
-- Every position was checked by rendering all 128 of them through the app's own kernel and matching each rendered note against the three recordings it could have come from: each one is the nearest recording, resampled, and the three positions that keep the model match none of them
-- Reading a recording on the audio thread allocates nothing and takes no lock: the note is taken straight out of its slot by index, and the three anchors are kept in a fixed order so a fret exactly between two of them picks the same one every launch
-- The waveguide stays in the app as the second model, switchable in the playing settings, so the same phrase can be compared by ear. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
+- A sum of steady sines gets the partials right and still misses the touch. The 2.0.0 modes start with independent phases (coherence 0.03–0.22), so at the onset they interfere and the first milliseconds swell instead of striking; and pure sines carry neither broadband pick noise nor the response of the rest of the instrument: in the 1.6–2.8 s tail of the recordings non-harmonic peaks — the other strings driven through the bridge, and the body — make up 32.9% of the spectrum on the first string and 35.7% on the fourth, against 1.2% in the 2.0.0 output
+- The remedy shipped here is `final6`, the frozen result of the attack-enhancement experiments. For each of the 44 measured anchors the residual — the take minus a time-varying harmonic reconstruction: onset at 20% of peak on a 0.5 ms hop, 26 harmonics fitted by a Hann-weighted least squares in 50 ms windows every 25 ms — is resampled onto the fitted note's pitch, cut to 3 s with a linear fade from 2.85 s, and added on top of the 2.0.0 voice at 2.4× the residual amplitude (the chain's 1.5 × 1.6), both expressed in the chain's normalisation where the voice's 0.4–0.8 s steady RMS is 0.025. The 20% threshold is not a detail: at 5% the detector fired 9.5 to 14 ms before the pluck on the second and third strings, where the recording is still silent but the reconstruction is already at full amplitude, and the "residual" became a phantom transient
+- Five anchors have no usable residual of their own because their steady state sits near the noise floor: fret 21 on all four strings and fret 9 on the third. Each borrows the residual of a healthy neighbour of the same string — fret 18 for the first, third and fourth strings, fret 24 for the second, fret 6 for the third string's fret 9 — resampled to the missing note's pitch, the same substitutions as `clean_substitute.py`. The 84 interpolated and extrapolated notes have no recording to subtract and stay pure 2.0.0
+- On the 44 measured positions the layer brings the first-15 ms relative-energy error against the recording from 2.96 to 1.57 dB and the spectral-flatness error from 0.0929 to 0.0248, and raises the tail's non-harmonic share on the first string from 1.2% to 32.1% (the recording has 32.9%). The first-4 ms error goes the other way, 3.11 to 4.02 dB: the layer restores the texture of a real touch, not a sharper impact. These are numbers on my own metric scale, and acceptance is still mine, by ear, one listener with no blind ABX test
+- In the app the 44 layers are packed as 12,672,000 bytes of mono Int16 (12.7 MB, one 3 s 48 kHz layer per anchor), each with a scale back into the raw 2.0.0 voice domain and its provenance (measured or donor, source pitch, ratio, peak) in `attack.json`. The voice reads its layer from the note's onset with linear interpolation; velocity and the master gain treat note and layer alike, nothing is allocated on the render thread, and 止音 fades the whole output
+- Checked against the final6 chain on the four open strings at 48 kHz, strings 4 to 1: raw peaks 0.484 / 0.315 / 0.328 / 0.333 against the chain's 0.480 / 0.316 / 0.334 / 0.327, and first-5 ms to steady ratios 5.44 / 4.47 / 3.65 / 3.85 against 5.72 / 4.68 / 3.78 / 4.12; the ratio holds at 44.1 kHz (3.85 becomes 3.84), every voice releases by 8 s, and across the 44 anchors no layer exceeds 0.582 and no combined note exceeds 0.970, so nothing clips
+
+**The recorded stopped notes stay as an option.**
+
+- The twelve stopped takes integrated in v2.21–v2.23 remain: three positions per string — the fifth, twelfth and twenty-fourth — played inside the same render loop and stretched by resampling onto the pitch the app names, each covering every fret within five semitones of its anchor, so that 28 of the 31 stopped positions come from a recording. The switch is off by default. Since v2.25 those three positions are also measured anchors of the 2.0.0 model, each with its final6 layer, so turning the switch on compares the recording against a fitted note at the same position instead of covering for a shifted open string
+- The waveguide stays in the app as the second model, switchable in the playing settings and taking over if the kit resources fail to load. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ### Contribution 5 · The techniques both models share
 
 - The techniques are not features of one model. They are scheduled in the audio core as sample-accurate sequences of plucks — a single pluck with adjustable velocity and right-hand position, tremolo (轮指), strum in either direction, tan-tiao (弹挑, a quick outward then inward strike on one string), push-pull pitch bends and damping — so all of them work whichever model is playing. The core knows one protocol, `PipaSoundEngine`, and the choice of model is made when the engine is built, not inside the render loop
-- What differs is the answer. The waveguide weighs each partial by the node the pick leaves under it and fills the comb notch deeper on a harder stroke. The measured modal model has no loop filter to recompute, so it tilts the partial weights instead, and a bend retunes the whole partial stack rather than the delay line. A position that has a recording answers with the recording itself
+- What differs is the answer. The waveguide weighs each partial by the node the pick leaves under it and fills the comb notch deeper on a harder stroke. The modal model has no loop filter to recompute, so it tilts the mode weights instead, and a bend retunes the oscillators' frequencies rather than the delay line. A position whose take was recorded can answer with the recording itself when that option is on
 - Every one of these techniques is a decision about when and how hard to strike, so the two models can be compared on the same phrase without the comparison turning into a comparison of the technique
 
 ### Contribution 6 · Real-time audio engineering on the render thread
@@ -145,7 +152,7 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **Why this project keeps a physical core instead of training a neural waveform model.** A WaveNet-class model can match a timbre, but it is a black box: large, latency-heavy, and silent on why a Pipa sounds like a Pipa. A differentiable physical model stays interpretable. Every parameter remains a physical quantity that can be read off and written back into the Swift kernel, and the whole thing still runs in real time on an iPhone.
 
-**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. That is the waveguide the differentiable route is aimed at, and it is one of the two families of modelling here: the measured modal model is the other, where the partials are located in the spectrum of a recording and fitted one by one. The two meet in the work that reverses the physical quantities themselves — tension, stiffness, geometry — out of the recording instead of out of a string model. Sympathetic resonance between strings is already in both engines, with six coupling coefficients measured at open pitch. The force-dependent rise in pitch is currently a fitted table rather than a continuous tension-modulation nonlinearity; that nonlinearity is the next layer to build.
+**From plan to measurement.** Parameter identification started as manual estimation and is now fitted against recordings of my own instrument. The fitting code reproduces the exact Swift kernel in Python, measures each harmonic peak against the real sound and refines per-string brightness, decay and pluck position together with the body resonances. The resulting table is written back into `PipaString`, `PipaBody` and `PipaTuning`. That is the waveguide the differentiable route is aimed at, and it is one of the two families of modelling here: the modal family is the other, where the partials are located in the spectrum of each take and fitted one by one — 44 measured positions, 80 interpolated between them, and a residual layer added back for what the partials leave behind. The two meet in the work that reverses the physical quantities themselves — tension, stiffness, geometry — out of the recording instead of out of a string model. Sympathetic resonance between strings is already in both engines, with six coupling coefficients measured at open pitch. The force-dependent rise in pitch is currently a fitted table rather than a continuous tension-modulation nonlinearity; that nonlinearity is the next layer to build.
 
 ## System Architecture
 
@@ -160,7 +167,7 @@ flowchart TB
     end
     subgraph AUDIO ["Audio render thread"]
         Q["SPSC event queue<br/>lock-free, sample-accurate"]
-        M["PipaKitSynth<br/>measured modal model (default)<br/>recorded stopped notes (optional, off by default)"]
+        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0, 128 fitted notes (default)<br/>final6 attack layer at 44 anchors<br/>recorded stopped notes (optional, off by default)"]
         S1["PipaString × 4<br/>digital waveguide"]
         B["PipaBody<br/>low-shelf filter + five peaking resonances"]
         G["master gain"]
@@ -182,8 +189,8 @@ flowchart TB
 | Graph wiring | Audio session, source node format, render block factory | `Audio/AudioEngine.swift` |
 | Event queue | Lock-free SPSC ring buffer, sample-accurate scheduling | `Audio/PipaAudioCore.swift` |
 | Sound model | Both models implement one interface, chosen when the engine is built | `Core/PipaSoundEngine.swift` |
-| Measured string model | Partials, split pairs and residual of the four open strings, fitted from the takes; sympathetic resonators and which note is played come from scaling the partial stack | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
-| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names. Off by default; switched on in the playing settings, and only on the measured model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
+| Fitted modal model | ElectricPipaKit 2.0.0: 128 notes (44 measured, 80 interpolated, 4 extrapolated), 17 to 30 sinusoidal modes each; the 44 measured anchors add the final6 3 s attack residual layer; sympathetic resonators are driven through the bridge | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
+| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names. Off by default; switched on in the playing settings, and only on the modal model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
 | String model | Digital waveguide, loop low-pass, all-pass fractional delay | `Core/PipaString.swift` |
 | Body | Low-shelf filter and five peaking resonances, commuted synthesis | `Core/PipaBody.swift` |
 | Four-string engine | Per-string timbre gradient, sympathetic coupling, technique scheduling | `Core/PipaSynth.swift` |
@@ -196,8 +203,8 @@ flowchart TB
 | Viewing page | A rotatable, pinch-zoomable 3D Gaussian splat of my own instrument, rendered from a self-contained viewer. Eleven named parts across the front, back and side, each with a bilingual note on the craft and the culture behind it. Tapping a highlight reveals the name, tapping the name opens the note. The earlier photographed projection, built from two photographs, stays in the app as a lighter fallback | `App/PipaSplatView.swift`, `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift` |
 | Playing board | A 2D photo board with four strings, six xiang and twenty-five frets; touch anywhere near a string and the nearest stop sounds, drag across the strings to strum | `App/FretboardView.swift`, `App/PipaGeometry.swift` |
 | Technique buttons | Strum up (fu), strum down (sao), tremolo (lun), tan-tiao (弹挑) and damping, each triggering on the sample-accurate event queue. Continuous mode keeps lun and tan-tiao running while a tap moves them to a new string or stop; the position panel gives exact high-register stops | `App/PipaView.swift`, `Audio/PipaAudioCore.swift` |
-| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the shifted model. Off by default and switched on in the playing settings; the open strings and every other position keep the fitted model, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
-| Timbre and volume | On the waveguide the brightness slider moves the loop low-pass of all four strings; on the measured model it tilts the partial weights instead. Both act on the next pluck, and the volume slider moves master gain | `Core/PipaString.swift`, `Core/PipaKitSynth.swift`, `Audio/AudioEngine.swift` |
+| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the fitted note. Off by default and switched on in the playing settings; the open strings and every other position keep the 2.0.0 notes, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
+| Timbre and volume | On the waveguide the brightness slider moves the loop low-pass of all four strings; on the modal model it tilts each mode's weight around 1 kHz, (f / 1000 Hz)^tilt, and the pluck-position control reweights the modes by the pick's node. Both act on the next pluck, and the volume slider moves master gain | `Core/PipaString.swift`, `Core/PipaKitSynth.swift`, `Audio/AudioEngine.swift` |
 | Viewing audio | The viewing page has a bundled background-music track. It shares the audio session with the instrument but is not part of the instrument sound and is not published in the repository | `App/PipaSplatView.swift` |
 | Offline renderer | Command-line tool that verifies tuning across the whole range and writes the seven demo WAV pieces | `Renderer/main.swift` |
 | Real-time safety | Lock-free event queue, allocation-free render thread, deterministic excitation source | `Audio/PipaAudioCore.swift`, `Core/PipaString.swift` |
@@ -223,13 +230,13 @@ ElectricPipa/
 │   ├── PipaBody.swift        # Low-shelf filter, five peaking resonances, commuted synthesis, Biquad
 │   ├── PipaSynth.swift       # Four-string engine, sympathetic coupling, technique scheduling
 │   ├── PipaSoundEngine.swift # The interface both sound models implement
-│   ├── PipaKitModel.swift    # Modal model measured from the takes: decoding and validation
-│   ├── PipaKitVoice.swift    # One note: partials, split pairs, residual, pluck weighting, damping
-│   ├── PipaKitSynth.swift    # Four measured voices, sympathetic resonators, stereo mix
+│   ├── PipaKitModel.swift    # ElectricPipaKit 2.0.0 pack and final6 layers: decoding and validation
+│   ├── PipaKitVoice.swift    # One note: 17–30 oscillators, envelopes, attack layer, pluck weighting, damping
+│   ├── PipaKitSynth.swift    # 128 pre-built voices, one active slot per string, sympathetic resonators, mono mix
 │   ├── PipaRecordedNotes.swift # Reads the measured stopped notes and measures their pitch
 │   ├── PipaRecordedPlayer.swift # Plays a recorded note at the pitch the app names
 │   ├── RecordedNotes/        # Twelve recorded takes and their provenance
-│   ├── KitResources/         # model.json and the four residual layers (ElectricPipaKit 1.0.0)
+│   ├── KitResources/         # clean.json, attack.json and attack-residuals.bin (ElectricPipaKit 2.0.0 + final6)
 │   └── WavFile.swift         # 24-bit WAV reading and writing
 ├── Audio/
 │   ├── AudioEngine.swift     # AVAudioEngine real-time rendering, session and render block factory
@@ -253,8 +260,9 @@ ElectricPipa/
 │   ├── verify-3d-geometry.swift
 │   ├── verify-3d-app-geometry.swift
 │   ├── verify-force-model.swift
-│   ├── verify-kit-model.swift # Port fidelity, pitch, pluck position, cost, core rendering, listening files
-│   ├── kit-fixtures/         # Golden samples and reported peaks from ElectricPipaKit 1.0.0
+│   ├── verify-kit-model.swift # 2.0.0 + final6: package integrity, open-string attack ratios, 44.1 kHz, controls
+│   ├── kit-fixtures/         # Golden samples from ElectricPipaKit 1.0.0, kept for reference
+│   ├── export_attack_layer.py # Recomputes the 44 final6 residual layers from the stage-3 recordings
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
 │   ├── pack_recordings.py
@@ -536,15 +544,28 @@ Each round below was driven by something the previous round could not do. The fi
 - From the Canvas board the cube icon still opens the scan, and 开始体验 there lands on the player as well. Whichever view a player comes from, that button always ends up at the strings
 - The sound picker now names the two voices by role: the measured modal model is marked as the default, the waveguide as the backup. Nothing changed in which one actually sounds — the measured model has been the default since v2.7 and the waveguide still takes over if its resources fail to load. The labels just make the order of preference visible in the settings
 
+### v2.25 · The 2.0.0 fit and the final6 attack, in the app (2026-12-20)
+
+- The default voice is now the ElectricPipaKit 2.0.0 model. The open-string modal engine of v2.7–v2.24 — four presets shifted up the neck, 44 to 90 partials each with a 1.5 s residual — is retired together with its `model.json`, `provenance.json` and four residual layers; in their place `Core/KitResources/` holds `clean.json`, `attack.json` and `attack-residuals.bin`
+- All 128 notes — 44 measured, 80 interpolated, 4 extrapolated at fret 25 — come from the one parameter pack: 17 to 30 damped sinusoidal modes per note (24 on average), each with its own frequency, initial phase and piecewise-linear envelope. The pack is byte-identical to the published `clean.json` (SHA-256 18d42c83…) and is checked on load
+- The 44 measured anchors carry the frozen `final6` result of the attack-enhancement experiments: the take minus its time-varying harmonic reconstruction (20% onset at 0.5 ms hop, 26 harmonics in 50 ms / 25 ms least squares), resampled onto the fitted pitch, 3 s long with a linear fade from 2.85 s, added at 2.4× the residual level (1.5 × 1.6). Five anchors near the noise floor — fret 21 on all four strings and fret 9 on the third — borrow a healthy neighbour's layer pitched to the note, the same substitutions as `clean_substitute.py`; the other 84 notes have no take to subtract from and stay pure 2.0.0
+- The layers are stored in the raw 2.0.0 voice domain as 12,672,000 bytes of mono Int16, with the scale and provenance of each in `attack.json`, so velocity, 止音, brightness and master gain act on the note and its layer together. `Scripts/export_attack_layer.py` recomputes all 44 layers from the stage-3 recordings
+- On the 44 anchors the layer moves the first-15 ms energy error against the recording from 2.96 to 1.57 dB and the spectral-flatness error from 0.0929 to 0.0248, and raises the tail's non-harmonic share on the first string from 1.2% to 32.1% (the recording has 32.9%); the first-4 ms error is 4.02 dB against the plain model's 3.11 dB. Against the final6 chain at 48 kHz the four open strings come out at peaks 0.484 / 0.315 / 0.328 / 0.333 (chain: 0.480 / 0.316 / 0.334 / 0.327) and first-5 ms to steady ratios 5.44 / 4.47 / 3.65 / 3.85 (chain: 5.72 / 4.68 / 3.78 / 4.12), strings 4 to 1. No layer exceeds 0.582 and no combined note exceeds 0.970, so nothing clips
+- The new voice plays at any output rate: envelope breakpoints stay in the 48 kHz reference domain and the voice advances a fractional reference position per sample, so 44.1 kHz keeps the attack ratio (3.85 becomes 3.84). Every voice releases by 8 s; 止音 is a 6 ms exponential fade
+- Brightness is now a spectral tilt around 1 kHz, (f / 1000 Hz)^tilt with tilt = (value − 0.5) × 0.7, and the pluck-position control reweights each mode by the pick's node against the neutral spot 0.25 of the speaking length (|sin(kπp)| against the neutral value, capped at 2.5, RMS-normalised). Both are exactly the identity at neutral settings, so the default note is the fitted one
+- In the engine all 128 voices are built once on the main thread and stored per string and fret; a string holds one active fret and a strike at a new fret silences the previous note at once. Voices and layers are rendered on the audio thread with no allocation, lock or per-sample branching; the sympathetic resonators, bend retuning, the optional recorded stopped notes (now sitting over the 2.0.0 notes at the same three positions) and the waveguide fallback are kept
+- `Scripts/verify-kit-model.swift` was rewritten for the new engine and passes: package integrity, the four open-string peaks and attack ratios against the chain, 44.1 kHz, 8 s release, brightness, pluck position, 止音 and voice counting
+
 ## Known Limitations / To Be Improved
 
-- The body filter bank and the per-string loop parameters are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
-- The three recorded positions do not blend into the notes around them, and the reason is measurable rather than a matter of taste. On the middle string the model path has no fundamental in the octave positions, 53 dB below its strongest partial at the twenty-fourth position and 71 dB below at the twelfth. The recordings do not all carry one either: on the raw files the fundamental of the stopped note is 43 to 55 dB below the strongest partial at the fifth position, 22 to 36 dB below it at the twelfth, and the strongest partial itself at the twenty-fourth, on all four strings alike. The model was fitted on open strings whose recordings do not carry a fundamental either, so the two paths agree where the recording is thin and differ most where the recording is full. With the recorded-note switch on, three recordings answer for twenty-eight of the thirty-one stopped positions between them, so the model is heard at three positions instead of at every second note, and what is thin there is the model, not the recording. Two more recordings, on the twelfth and the twenty-second pin, would cover the rest
-- The measured model inherits the same boundary. Its partials were fitted on the open strings; a stopped note is reached by scaling the stack and by weighting partials for the pluck point, both of which follow the physics of a shorter string but neither of which was measured on a stopped note. The residual layer is a noise layer generated by the model, not a cut from a recording. The recorded stopped notes added in v2.21 cover three positions on each string, and every other position still follows the rule rather than a measurement
-- The fundamental of the model is still 10 to 20 dB stronger than the recording on most strings, which puts the note a little forward in the mix. The upper partials sit close to the recording; the part below the second harmonic is where the gap is
-- The Lao string remains the hardest to fit: its residual on the third, ninth and thirteenth partials is up to 20 dB, and no combination of brightness, decay, pluck point and comb depth has closed it
-- The fitted open strings sit 4 to 11 cents above equal temperament. The app pulls each one onto its note so the readout, the tuner and the ear agree, which means the pitch being played is a fraction of a semitone away from the fitted one
-- The six sympathetic couplings are measured at open pitch, at one dynamic level, with the undamped strings ringing freely. Stopped notes and the damping of a string under the finger still use the general model
+- The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
+- The modal model is measured at 44 of its 128 positions, eleven per string; the other 80 are interpolated between those anchors, and the four at fret 25 reuse fret 24's timbre raised a semitone. Its measurements — and its attack layer — hold on the 44 anchors only: the fitting report warns that the 44-position metrics cannot be extrapolated to the other 84, and I do not claim them there. Those 84 notes play the pure 2.0.0 recipe, without a recorded attack layer
+- The final6 attack layer is a residual rather than a model: 3 s of the difference between a take and its harmonic reconstruction, resampled onto the fitted note's pitch, carrying the pick noise and the sympathetic and body resonance the sine sum lacks. It is sampled sound, 12.7 MB for the 44 anchors, and five of those anchors (fret 21 on all four strings, fret 9 on the third) borrow a healthy neighbour's layer because their own steady state sits near the noise floor. Measured against the recording it improves the first-15 ms energy error and the spectral flatness, while the first-4 ms error is slightly worse than the plain 2.0.0 note (4.02 against 3.11 dB). Acceptance is by my ear alone: one listener, no blind ABX test, and no listening test by others
+- The chain's tail measurement on the second string overshoots: with the layer its non-harmonic share reaches 48% against the recording's 35.2%, possibly over-compensated there. One listening pass did not flag it as a problem, and it stays as a recorded caveat
+- The layer's gain (1.5 × 1.6), onset threshold (20% of peak), 3 s length and 2.85 s fade are frozen values of the final6 chain, kept because they passed listening. A parameterised 9 KB version of the attack was tried and not shipped: its white-noise texture was heard as sandy and its flatness error stayed at 0.1307 against final6's 0.0218
+- The model synthesises at the nominal equal-tempered pitch, while some takes it was fitted from are not at nominal: on the third string fret 21 all three takes peak near 657 Hz against a nominal 698 Hz, and the fret-24 takes are offset as well. Comparisons at those anchors therefore include a pitch difference. The fit keeps target pitch on purpose; the fourth string's fret 18 keeps its own accepted dedicated fit
+- The twelve optional recorded stopped takes and their level trims are those of v2.21–v2.23: each covers every fret within five semitones of its anchor, trimmed to the level of the earlier model path within 2.7 dB. With the 2.0.0 notes under them those trims are no longer matched to the current path by construction, so the switch is for comparing the two by ear rather than for blending them
+- The six sympathetic couplings are measured at open pitch, at one dynamic level, with the undamped strings ringing freely. On the modal model the four sympathetic resonators sit at the open-string frequencies (220 / 164.814 / 146.832 / 110 Hz), excited from the pluck through those couplings and damped with their string; stopped notes and the damping of a string under the finger still use the general model
 - The first hotspot on the scan page still costs more than the ones after it, because the near detail of the instrument is decoded on that first move. Several ways of paying that cost early have been tried and taken back out again; the plain behaviour is what ships
 - The Bundle Identifier is `com.zehuiwu.electricpipa`; swap in your own team's identifier before shipping
 - The brightness slider moves all four strings together; per-string brightness is already in the engine and only needs surfacing in the UI
@@ -558,9 +579,11 @@ Source code of a personal project; discussion and learning welcome.
 
 # 电子琵琶 · Electric Pipa
 
+> 音色更新（2026-12-20）：默认音色换成 ElectricPipaKit 2.0.0——128 个拟合音位、每音由 17 到 30 路衰减振荡器合成——44 个实测锚点再叠 final6 起音残差层。原空弦模态引擎已停用。详见下方 v2.25 与贡献 4。
+>
 > 界面更新（2026-12-16）：App 打开后直接进入自己那把琴的三维高斯泼溅观琴页,点「开始体验」后直达二维演奏板。演奏板上的地球图标回到三维扫描,照片图标打开备用的 Canvas 照片投影页。弹挑只在二维板上完成,横扫不会被误判成转动琴身。详见下方 v2.2 及之后;更早的描述对应旧版本。
 
-一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。乐器的每个音都在手机本地实时算出来,不播放采样库里的音频;观琴页另有一段随包附带的背景音乐,不属于乐器发声。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里量出来的模态模型,每弦 44 到 90 个分音,各带自己的音头与衰减,v2.7 起作为默认音色,并与当初听过后认可的那遍音频逐采样对齐。演进方向是 2020 年代的可微分物理建模:方程不变,参数从真实乐器的录音里拟合出来。这里的做法是在 Python 里复刻 Swift 内核后做数值优化,不是自动微分训练。
+一款可在 iPhone / iPad 上弹奏的**物理建模合成**电子琵琶。乐器的每个音都在手机本地实时算出来,不播放采样库里的音频;观琴页另有一段随包附带的背景音乐,不属于乐器发声。现在有两套模型:一套 Karplus-Strong 数字波导,从方程出发把每个音算出来,四弦 32 音位全靠它;一套从自己录音里拟合的模态模型,v2.7 起作为默认音色、v2.25 起换成 ElectricPipaKit 2.0.0:128 个音位,每个音由 17 到 30 路正弦振荡器叠加、各带初始相位与分段线性振幅包络——44 个音位在实琴上实测,80 个由锚点插值,4 个最高品外推——44 个实测音位再叠 final6 起音残差层:录音减去正弦重建,按音高对齐后加回去,补上纯正弦带不动的宽带触弦声与尾音共鸣。演进方向是 2020 年代的可微分物理建模:方程不变,参数从真实乐器的录音里拟合出来。这里的做法是在 Python 里复刻 Swift 内核后做数值优化,不是自动微分训练。
 
 > 个人项目 · 源于自己的习琴需要,在长期练习中持续打磨
 >
@@ -575,9 +598,9 @@ Source code of a personal project; discussion and learning welcome.
 
 | 仓库 | 内容 | 与本项目 App 的关系 |
 |---|---|---|
-| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | 本仓库：iOS App、实时合成内核与三维泼溅观琴页 | 使用拟合参数与录音音位锚点，不公开原始录音 |
-| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 个切分 wav、744 MB，分三阶段：试录检查、音色试验、把位阶梯（ZOOM0041–0046） | 共同实测来源。阶段一、二用于拟合波导与 App 的实测模态音色；阶段三提供了独立 `ElectricPipaKit-2.0.0` 参数包的锚点与 `ElectricPipa-Modal` 起音增强实验的素材。CC BY 4.0 |
-| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | 我的模态拟合与起音增强工作：两代拟合套件（`ElectricPipaKit` 1.x 与 2.0.0）加上离线起音增强实验（音高对齐残差方法、44 音质量判据、参数化路线与负面结果） | 研究对象是独立的 `ElectricPipaKit-2.0.0` 参数包，**不是**本 App 当前内核。起音实验读取阶段三录音，成果未并入 App，也不改动数据集 |
+| [ElectricPipa](https://github.com/ZehuiWU2009/ElectricPipa) | 本仓库：iOS App、实时合成内核与三维泼溅观琴页 | 随包携带拟合好的 2.0.0 参数包、final6 起音层与按弦实录锚点，不公开原始录音 |
+| [ElectricPipa-Recordings](https://github.com/ZehuiWU2009/ElectricPipa-Recordings) | 265 个切分 wav、744 MB，分三阶段：试录检查、音色试验、把位阶梯（ZOOM0041–0046） | 共同实测来源。阶段一、二用于拟合波导；阶段三提供了 `ElectricPipaKit-2.0.0` 参数包的锚点与如今随 App 发布的 final6 起音层的素材。CC BY 4.0 |
+| [ElectricPipa-Modal](https://github.com/ZehuiWU2009/ElectricPipa-Modal) | 我的模态拟合与起音增强工作：两代拟合套件（`ElectricPipaKit` 1.x 与 2.0.0）加上离线起音增强实验（音高对齐残差方法、44 音质量判据、参数化路线与负面结果） | App 现在所发音色的来源：2.0.0 参数包与冻结的 `final6` 成果可从该库的脚本与数据复现。1.x 套件与被否掉的实验留在那里作为方法记录 |
 
 观琴页上那把琵琶不是网格而是一片高斯泼溅,重建它所用的照片公开在 [ElectricPipa-Scan](https://github.com/ZehuiWU2009/ElectricPipa-Scan):215 张转台照片、拍摄前写下的拍摄计划、重建脚本,以及 App 渲染的那个泼溅。CC BY 4.0。
 
@@ -623,7 +646,7 @@ Source code of a personal project; discussion and learning welcome.
 
 四根弦各自是一段数字波导,混合后再统一进入琴体滤波器组——真实乐器里四根弦耦合到同一个音箱,所以琴体只算一次。
 
-这一节讲的是波导对琴体的处理;实测模态模型把同一个箱子装进了拟合出的分音里(见贡献 4)。
+这一节讲的是波导对琴体的处理;模态模型把同一个箱子装进了拟合出的分音里(见贡献 4)。
 
 - 用一个低频搁架加 5 个 peaking 滤波器逼近半梨形木箱的共振峰（空气腔、面板弯曲模式、高频亮度）,构成「这是琵琶而不是吉他」的音色骨架（`PipaBody.swift`）。滤波器参数由录音拟合,而非手拍。
 - 提供 Commuted Synthesis:把极短的激励与琴体脉冲响应用 Accelerate 的 `vDSP_conv` 卷积一次,再用结果驱动弦模型,音色等效但计算量下降两三个数量级。脉冲响应既可实测,也可由滤波器组合成兜底（`synthesizeImpulseResponse`）。
@@ -639,28 +662,33 @@ Source code of a personal project; discussion and learning welcome.
 - 离线渲染器(`Renderer/main.swift`)做全音域音准校验:四空弦在 ±0.2 音分内,128 个音位解析法 0.00 音分,高把位自相关 ±0.5 音分,都在人耳大约 ±5 音分的分辨力之内。校验用最轻的那档力度拨弦,因为拨得重会把弦拉紧,而这里量的是延迟线准不准,不是演奏出来的效果
 - 渲染器运行时往 `PipaAudio/` 写出 7 段 24-bit WAV:空弦、五声音阶、轮指、扫弦、推拉滑音、一小段乐句,以及合成的琴体脉冲响应。它们是运行的产物,不是仓库里的文件
 
-### 贡献 4 · 第二种声音:乐器按实测的样子发声,以及实录铺开之后改了什么
+### 贡献 4 · 第二种声音:128 个拟合音位,以及纯正弦带不动的起音层
 
-**实测模态。**
+**2.0.0 模态模型。**
 
-- 四根空弦另有一套从录音量出来的模态模型:每弦 44 到 90 个分音,各带快慢两段衰减、邻近拍频对,逐分音有立体声增益与相位,再加一层 1.5 s 残余,承担分音装不下的那部分噪声。每个数都来自对我自己录音的拟合,没有手工调过的值
-- 它是对着拟合所用的那遍录音逐采样验的:每弦 57.6 万帧,最大误差 6e-10,也就是那个 24-bit 文件本身的量化误差。所以它发出来的就是当初听过并认可的声音,而不是它的近似
-- 一条拟合好的空弦只覆盖一个音高,其余音位靠整体缩放分音组延伸;拨弦点则按拨片压在节点上的程度给分音加权。在实测的那个拨弦点上,两步都恰好是恒等变换,中性拨弦就是验收音色;离开它,音色按弦的物理规律走
-- 每根弦的三个按弦把位在实琴上录过,现在按实录本身发声:比空弦高五度、高八度、高两个八度。每段录音在播之前先量出音高,好把它拉回 App 报的那个音高;播放走的是 App 自己的渲染循环,不另开一路播放器,混音因此只有一条路、一个总增益
+- 默认音色是 ElectricPipaKit 2.0.0。四弦 × 32 音位共 128 个音,全由同一份参数包合成:每个音是 17 到 30 路衰减正弦模态之和(平均 24 路),每路各有频率、初始相位与分段线性振幅包络。背后没有任何音频文件或录音库,每个数都拟合自我自己乐器的录音
+- 128 个音位里 44 个是实测的,每弦 11 个:空弦、相五,以及品 1、3、6、9、12、15、18、21、24。每遍录音先由前几个谐波共同定位基频,再在各谐波附近搜峰,最多保留 24 个分音,用复数解调取其包络;会持续起伏的分音,如第四弦品 18 相距 1.36 Hz 的 439.70 Hz 与 441.06 Hz 一对,逐个模态追踪。其余 80 个音位由这些锚点插值,品 25 的 4 个音位沿用自己品 24 的音色再升半音。拟合报告写明 44 个位置的测量不能外推到另外 84 个,我也不在那 84 个上作此声明
+- 音色包里的声部原样保留:音从第 0 帧起(去掉试听文件开头用于对齐的静音),前 2 ms 线性淡入加前 4 ms 正弦平方淡入,按拟合包络衰减,8 秒生命期最后 100 ms 淡出,单声道。App 在上面另加两个控制:明暗把每个模态按 (f / 1000 Hz)^tilt 倾斜,拨弦位置按拨片留下的节点重新加权,即 |sin(kπp)| 相对有效弦长 0.25 处的中性位置。中性设置下两者都恰好是恒等变换,发出来的就是拟合的那个音
+- 参数包与拟合脚本公开的 `clean.json` 逐字节一致(SHA-256 18d42c83…,11 MB),加载时逐项检查:128 个音、每个模态都在音频带内、包络单调且从零起
 
-**把实录铺开之后。**
+**final6 起音层。**
 
-- 一段录音拉开五个半音之内音色不变,所以每段也管邻居:打开按弦实录开关后,三十一个按弦音位里有二十八个由录音来播,模型只剩三个。拉伸是重采样,动的只有音高;拉过的音在录音结束时结束,往下拉的余音更长、往上拉的更短,和慢放一段录音是一样的
-- 十二段录音彼此差 12.6 dB,最轻的一段要抬 12 dB 才能对上模型在同一音位的响度。现在每段都按模型给同一个音的响度做校准,两条路处处差在 2.7 dB 以内。这批录音的底噪比乐音低 39 到 56 dB,最大的那个校准不会把底噪带出来
-- 量出来还发现:录音并不都带基频。原始文件里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型那一条路也没有,因为拟合用的空弦录音本身就没有——话筒贴着面板,面板自己的频段听得清楚,弦的低基频传不出来。于是两边都在薄的地方就合得上,在实录饱满的地方差得最开;接缝处薄的是模型,不是录音
-- 每个音位都这样查过:把 128 个音位全部用 App 自己的内核渲一遍,再拿每一个去和它可能来自的三段录音对,每一个都是最近的那段录音重采样出来的,留模型的三个音位三段都不像
-- 在音频线程上读录音不分配内存、也不加锁:那一段按索引直接从槽里取;三个锚点顺序固定,正好夹在两段中间的音位每次启动挑的都是同一段
-- 波导仍留在 App 内作第二套模型,可在演奏设置里切换,同一段乐句能直接对比。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
+- 一组稳态正弦能把分音演对,却演不出「碰弦」那一下。2.0.0 的模态初始相位各自独立(相干度 0.03–0.22),起音瞬间互相干涉,前几毫秒是先涨再响而不是一记冲击;纯正弦也不带宽带拨片噪声和琴体其余部分的响应:录音 1.6–2.8 s 的尾音里,非谐波峰——琴码带响的其他弦与琴体——在第一弦占频谱的 32.9%、第四弦 35.7%,2.0.0 输出里只有 1.2%
+- 随 App 一起落地的是 `final6`,起音增强实验的冻结结果。对 44 个实测锚点逐个求残差——录音减去时变谐波重建:按峰值 20% 检测起点、步进 0.5 ms,26 个谐波用 Hann 加权最小二乘、50 ms 窗每 25 ms 拟合一次——再重采样到拟合音位的音高,截到 3 s 并从 2.85 s 起线性淡出,以 2.4 倍残差幅度(链路里的 1.5 × 1.6)叠在 2.0.0 声部之上;两者都用链路自己的归一化,声部 0.4–0.8 s 稳态 RMS 为 0.025。20% 这个阈值不是细节:用 5% 时,第二、三弦的检测点比真正拨弦早 9.5 到 14 ms,那段录音还静着、重建已经满幅,「残差」就成了凭空的瞬态
+- 有五个锚点自身稳态贴近底噪,没有可用的残差:四根弦的品 21 与第三弦的品 9。它们各借同弦一个健康邻居的层——第一、三、四弦借品 18,第二弦借品 24,第三弦品 9 借品 6——再重采样到缺失音位的音高,替法与 `clean_substitute.py` 相同。其余 84 个插值与外推音位没有录音可减,保持纯 2.0.0
+- 在 44 个实测位置上,这层把相对录音的前 15 ms 能量误差从 2.96 降到 1.57 dB,频谱平坦度误差从 0.0929 降到 0.0248,第一弦尾音的非谐波占比从 1.2% 抬到 32.1%(录音为 32.9%);前 4 ms 误差反向变化,从 3.11 升到 4.02 dB:这层补的是真实触弦的质感,不是更硬的冲击。这些数出自我自己的度量尺度,验收也仍是我一个人听,没有盲 ABX 测试
+- App 里 44 层打成 12,672,000 字节的单声道 Int16(12.7 MB,每个锚点一段 3 s、48 kHz),每段带回到 2.0.0 原始声部域的缩放系数,来源(实测或供体、源音高、比例、峰值)记在 `attack.json`。声部从音的起点起线性插值读自己的层;力度与总增益对音和层一视同仁,渲染线程零分配,止音把整个输出一起淡掉
+- 和 final6 链在 48 kHz 下核对四根空弦(第四弦到第一弦):原始峰值 0.484 / 0.315 / 0.328 / 0.333,链为 0.480 / 0.316 / 0.334 / 0.327;前 5 ms 与稳态之比 5.44 / 4.47 / 3.65 / 3.85,链为 5.72 / 4.68 / 3.78 / 4.12。44.1 kHz 下比例保持(3.85 变 3.84),每个声部到 8 s 自然释放;44 个锚点里没有一层超过 0.582,合成后没有一音超过 0.970,不会削波
+
+**按弦实录保留为可选项。**
+
+- v2.21–v2.23 接入的十二段按弦实录仍在:每弦三个把位——相五、品六(十二度)、品十八(两个八度)——在同一个渲染循环里播放,按重采样拉到 App 报的音高;每段管住离锚点五个半音以内的所有品,31 个按弦音位里 28 个因此由录音发声。开关默认关闭。v2.25 起这三个位置同时也是 2.0.0 模型的实测锚点、各带 final6 层,所以打开开关比较的是同一位置上的实录与拟合音,而不是给一条移调的空弦打补丁
+- 波导仍留在 App 内作第二套模型,可在演奏设置里切换,参数包资源加载失败时由它接管。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ### 贡献 5 · 两套模型共用的那一层技法
 
 - 技法不是某一个模型的特性。它们在音频核心里排成样本精度的拨弦序列——单弦拨奏（力度与右手拨弦位置可调）、轮指、双向扫弦、弹挑（单弦先向外拨再向内挑的快速两下）、推拉弦滑音、止音——所以不管当前是哪套模型都能用。核心只认一个协议 `PipaSoundEngine`,选模型是建引擎时定的一次决定,不是渲染循环里的分支
-- 不一样的是回答。波导按拨片压在节点上的程度给分音加权,拨得重就把梳状零点填浅;实测模态模型没有环路低通可以重算,只能改分音权重的倾斜,推拉音则是把整组分音重新定音高,而不是重算延迟线。有实录的音位则直接用实录回答
+- 不一样的是回答。波导按拨片压在节点上的程度给分音加权,拨得重就把梳状零点填浅;模态模型没有环路低通可以重算,只能改各模态权重的倾斜,推拉音则是重新给振荡器定音高,而不是重算延迟线。打开按弦实录开关时,录过的位置可以直接用实录回答
 - 这些技法说的都是「什么时候拨、拨多狠」,所以两套模型可以在同一段乐句上比较,比较的不是技法本身
 
 ### 贡献 6 · 实时线程上的音频工程
@@ -696,7 +724,7 @@ Source code of a personal project; discussion and learning welcome.
 
 **为什么本项目保留物理内核,而不是训一个神经波形模型。** WaveNet 一类模型能拟合音色,但它是黑箱:模型大、延迟高,而且回答不了「为什么琵琶像琵琶」。可微分物理模型保持可解释,每个参数都是一个可以读出来、写回 Swift 内核的物理量,整套东西还能在 iPhone 上实时跑。
 
-**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。这一步走的是可微分那条路,对应的是波导;实测模态是另一族做法,分音是在录音的频谱里定位出来、再逐个拟合。两族真正交汇的地方,是把张力、刚度、几何这些物理量本身从录音里反演出来,而不是从弦模型里反演。弦间同情共振已经在两套引擎里,六对耦合系数是在空弦上量出来的。强拨时音高上移目前是拟合表,还不是连续的张力调制非线性模型;那一步才是下一步。
+**从计划到实测。** 参数辨识已从手工估计变成对自己乐器的录音拟合:拟合脚本在 Python 里精确复刻 Swift 内核,逐个谐波量出真实峰值,再对每弦亮度、衰减、拨弦位置与琴体共振峰做优化,结果写回 `PipaString`、`PipaBody` 与 `PipaTuning`。这一步走的是可微分那条路,对应的是波导;模态是另一族做法,分音在每遍录音的频谱里定位出来、再逐个拟合——44 个位置实测,80 个插值,再加一层补回分音所缺的残差。两族真正交汇的地方,是把张力、刚度、几何这些物理量本身从录音里反演出来,而不是从弦模型里反演。弦间同情共振已经在两套引擎里,六对耦合系数是在空弦上量出来的。强拨时音高上移目前是拟合表,还不是连续的张力调制非线性模型;那一步才是下一步。
 
 ## 系统架构
 
@@ -711,7 +739,7 @@ flowchart TB
     end
     subgraph AUDIO ["音频渲染线程"]
         Q["SPSC 事件队列<br/>无锁、样本精度"]
-        M["PipaKitSynth<br/>实测模态模型（默认）<br/>按弦实录（可选,默认关）"]
+        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0,128 个拟合音位（默认）<br/>44 个锚点叠 final6 起音层<br/>按弦实录（可选,默认关）"]
         S1["PipaString × 4<br/>数字波导"]
         B["PipaBody<br/>低频搁架 + 五个 peaking 共振"]
         G["总增益"]
@@ -733,8 +761,8 @@ flowchart TB
 | 音频图装配 | 音频会话、源节点格式、渲染块工厂 | `Audio/AudioEngine.swift` |
 | 事件队列 | 无锁 SPSC 环形缓冲,样本精度调度 | `Audio/PipaAudioCore.swift` |
 | 音源 | 两套模型实现同一个接口,启动时选一套 | `Core/PipaSoundEngine.swift` |
-| 实测弦模型 | 四空弦的分音、拍频对与残余,拟合自录音;同情共振由琴码耦合到其余三弦,按音位整体缩放分音组 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
-| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;默认关闭,在演奏设置里打开,且只在实测模型下可用 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
+| 模态模型 | ElectricPipaKit 2.0.0：128 个音位（44 实测、80 插值、4 外推），每音 17 到 30 路正弦模态；44 个实测锚点叠 final6 的 3 s 起音残差层；同情共振器经琴码耦合受激 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
+| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;默认关闭,在演奏设置里打开,且只在模态模型下可用 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
 | 弦模型 | 数字波导、环路低通、全通分数延迟 | `Core/PipaString.swift` |
 | 琴体 | 低频搁架加五个 peaking 共振、Commuted Synthesis | `Core/PipaBody.swift` |
 | 四弦引擎 | 分弦音色梯度、同情共振耦合、技法调度 | `Core/PipaSynth.swift` |
@@ -747,8 +775,8 @@ flowchart TB
 | 观琴页 | 用自己琴的三维高斯泼溅重建,可旋转、可缩放,查看器自包含在 App 内。正、背、侧三面共 11 个部位,每个配一段讲工艺与文化的中英介绍;点亮后先出部位名称,再点名称展开介绍。早期只用两张照片的投影视图留作更轻的备用路径 | `App/PipaSplatView.swift`、`App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift` |
 | 演奏琴面 | 2D 照片指板,四根带垂度的弦、六相二十五品;弦附近任意位置按下发最近音位,横划四弦扫弦 | `App/FretboardView.swift`、`App/PipaGeometry.swift` |
 | 技法按钮 | 拂弦、扫弦、轮指、弹挑、止音,全部走样本精度事件队列。连续模式让轮指与弹挑一直演奏,点琴弦或音位就换弦换品;音位面板用于高把位精确演奏 | `App/PipaView.swift`、`Audio/PipaAudioCore.swift` |
-| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是把模型移调过去。默认关闭,在演奏设置里打开;空弦和其余音位仍走拟合模型,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
-| 音色与音量 | 波导上明暗滑块移动四弦环路低通,实测模型上改成调分音权重;两者都从下一次拨弦生效。音量滑块移动总增益 | `Core/PipaString.swift`、`Core/PipaKitSynth.swift`、`Audio/AudioEngine.swift` |
+| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是放拟合出的那个音。默认关闭,在演奏设置里打开;空弦和其余音位仍走 2.0.0 音色,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
+| 音色与音量 | 波导上明暗滑块移动四弦环路低通;模态模型上改成把各模态权重绕 1 kHz 倾斜,即 (f / 1000 Hz)^tilt,拨弦位置滑块按拨片节点重新加权各模态。两者都从下一次拨弦生效。音量滑块移动总增益 | `Core/PipaString.swift`、`Core/PipaKitSynth.swift`、`Audio/AudioEngine.swift` |
 | 观琴页音频 | 观琴页有一段随包附带的背景音乐,与乐器共用音频会话,但不属于乐器发声,也不随仓库发布 | `App/PipaSplatView.swift` |
 | 离线渲染器 | 命令行工具,做全音域音准校验并写出 7 段演示 WAV | `Renderer/main.swift` |
 | 实时安全 | 无锁事件队列、渲染线程零分配、确定性激励源 | `Audio/PipaAudioCore.swift`、`Core/PipaString.swift` |
@@ -774,13 +802,13 @@ ElectricPipa/
 │   ├── PipaBody.swift        # 低频搁架、五个 peaking 共振、Commuted Synthesis、Biquad
 │   ├── PipaSynth.swift       # 四弦引擎、同情共振、技法调度
 │   ├── PipaSoundEngine.swift # 两套音源共同实现的接口
-│   ├── PipaKitModel.swift    # 实测模态模型的解码与合法性检查
-│   ├── PipaKitVoice.swift    # 一个音:分音、拍频对、残余、拨弦加权、止音淡出
-│   ├── PipaKitSynth.swift    # 四路实测声部、同情共振、立体声混音
+│   ├── PipaKitModel.swift    # ElectricPipaKit 2.0.0 参数包与 final6 层的解码与合法性检查
+│   ├── PipaKitVoice.swift    # 一个音:17–30 路振荡器、包络、起音层、拨弦加权、止音淡出
+│   ├── PipaKitSynth.swift    # 128 个预建声部、每弦一个活动品、同情共振、单声道混音
 │   ├── PipaRecordedNotes.swift # 读取按弦实录并测量它们的音高
 │   ├── PipaRecordedPlayer.swift # 把一段实录播到 App 报的那个音高上
 │   ├── RecordedNotes/        # 十二段实录与其来源记录
-│   ├── KitResources/         # model.json 与四条残余层（ElectricPipaKit 1.0.0）
+│   ├── KitResources/         # clean.json、attack.json 与 attack-residuals.bin（ElectricPipaKit 2.0.0 + final6）
 │   └── WavFile.swift         # 24-bit WAV 读写
 ├── Audio/
 │   ├── AudioEngine.swift     # AVAudioEngine 实时渲染、会话与渲染块工厂
@@ -804,8 +832,9 @@ ElectricPipa/
 │   ├── verify-3d-geometry.swift
 │   ├── verify-3d-app-geometry.swift
 │   ├── verify-force-model.swift
-│   ├── verify-kit-model.swift # 移植保真度、音高、拨弦点、开销、内核级渲染、试听文件
-│   ├── kit-fixtures/         # 音色包自带的基准采样与峰值
+│   ├── verify-kit-model.swift # 2.0.0 + final6:参数包完整性、空弦起音比例、44.1 kHz、演奏控制
+│   ├── kit-fixtures/         # ElectricPipaKit 1.0.0 的基准采样,留作参考
+│   ├── export_attack_layer.py # 从阶段三录音重算 44 个 final6 残差层
 │   ├── export_fret_anchors.py
 │   ├── inspect-recordings.py
 │   ├── pack_recordings.py
@@ -1087,15 +1116,28 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 从 Canvas 页点立方体仍然进三维扫描,那边的「开始体验」同样落到演奏板。无论从哪个视图过来,这个按钮最后都在琴弦上
 - 声音选择现在按角色标注两套音色:实测模态标为默认,波导模型标为备用。实际发声没有变——实测模态从 v2.7 起就是默认,资源加载失败时仍由波导接管。标注只是把这套先后关系显示出来
 
+### v2.25 · 2.0.0 拟合与 final6 起音层进 App（2026-12-20）
+
+- 默认音色换成 ElectricPipaKit 2.0.0。v2.7–v2.24 的空弦模态引擎——四组沿品移调的空弦预置、每弦 44 到 90 个分音加 1.5 s 残余——随它的 `model.json`、`provenance.json` 与四条残余层一起退役;`Core/KitResources/` 换成 `clean.json`、`attack.json` 与 `attack-residuals.bin`
+- 128 个音位——44 实测、80 插值、品 25 的 4 个外推——全部出自同一份参数包:每音 17 到 30 路衰减正弦模态(平均 24 路),各有频率、初始相位与分段线性包络。参数包与公开的 `clean.json` 逐字节一致(SHA-256 18d42c83…),加载时逐项检查
+- 44 个实测锚点叠的是起音增强实验冻结的 `final6` 结果:录音减去时变谐波重建(20% 起点、0.5 ms 步进,26 个谐波、50 ms / 25 ms 最小二乘),重采样到拟合音高,截到 3 s 并从 2.85 s 线性淡出,按残差幅度的 2.4 倍(1.5 × 1.6)叠上去。稳态贴近底噪的五个锚点——四根弦的品 21 与第三弦的品 9——借同弦健康邻居的层重采样到该音高,替法与 `clean_substitute.py` 相同;其余 84 个音位没有录音可减,保持纯 2.0.0
+- 残差层以 2.0.0 原始声部域存放,共 12,672,000 字节单声道 Int16,每段的缩放与来源记在 `attack.json`,力度、止音、明暗与总增益对音和层一起生效。`Scripts/export_attack_layer.py` 能从阶段三录音重算全部 44 层
+- 44 个锚点上,这层把相对录音的前 15 ms 能量误差从 2.96 降到 1.57 dB,频谱平坦度误差从 0.0929 降到 0.0248,第一弦尾音的非谐波占比从 1.2% 抬到 32.1%(录音 32.9%);前 4 ms 误差 4.02 dB,纯模型为 3.11 dB。48 kHz 下四根空弦与 final6 链核对:峰值 0.484 / 0.315 / 0.328 / 0.333(链 0.480 / 0.316 / 0.334 / 0.327),前 5 ms 与稳态之比 5.44 / 4.47 / 3.65 / 3.85(链 5.72 / 4.68 / 3.78 / 4.12),顺序为第四弦到第一弦。没有一层超过 0.582,没有一音超过 0.970,不会削波
+- 新声部支持任意输出采样率:包络断点留在 48 kHz 参考域,声部每输出采样前进一个分数参考位置,44.1 kHz 下起音比例保持(3.85 变 3.84)。每个声部 8 s 自然释放;止音是 6 ms 指数淡出
+- 明暗改成绕 1 kHz 的频谱倾斜:(f / 1000 Hz)^tilt,tilt = (值 − 0.5) × 0.7;拨弦位置按拨片节点相对有效弦长 0.25 处的中性位置重新加权(|sin(kπp)| 对中性值,上限 2.5,再做 RMS 归一)。两者在中性设置下都恰好是恒等变换,默认发出来的就是拟合音
+- 引擎里 128 个声部在主线程一次建好,按弦号与品号存放;每根弦只有一个活动品,拨到新品时前一个音立即止住。声部与残差层在音频线程渲染,零分配、无锁、无逐采样分支;同情共振器、推拉音的重新定音、可选按弦实录(如今叠在同三个位置的 2.0.0 音之上)与波导兜底都保留
+- `Scripts/verify-kit-model.swift` 为新引擎重写并通过:参数包完整性、四空弦峰值与起音比例对 final6 链、44.1 kHz、8 s 释放、明暗、拨弦位置、止音与发声计数
+
 ## 已知限制 / 待改进
 
 - 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
-- 那三个实录把位和旁边的音接不上,原因能量出来,不是听感喜好。中弦上,模型那一条路在高把位没有基频:第二十四音位比它最强的分音低 53 dB,第十二音位低 71 dB。但实录也不都带基频:原始录音里,按弦音的基频在相五比最强分音低 43 到 55 dB,品六低 22 到 36 dB,品十八就是最强分音本身,四根弦都一样。模型是在空弦录音上拟合的,而那些空弦录音本身也没有基频,所以两边都在薄的地方就合得上,在实录饱满的地方差得最开。打开按弦实录开关后,三段录音合起来管住三十一个按弦音位里的二十八个,模型只在三个音位上出现,而不是隔一个音位就出现一次;而且那几处薄的是模型,不是录音。再录两段(品十二、品二十二)就能把剩下的补齐
-- 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。按弦后的音高与手指止音仍沿用通用模型
-- 实测模型有同样的边界:分音是在空弦上拟合的。按弦音靠缩放分音组延伸,拨弦位置靠给分音加权,两者都遵循短弦的物理,但都没有在按弦状态下实测过。残余层是模型生成的噪声层,不是从录音里剪下的一段。v2.21 加进来的按弦实录覆盖每根弦的三个把位,其余品位走的仍然是规则,不是测量
-- 模型的基频仍比录音强 10 到 20 dB,大部分弦上如此,声音因此稍微靠前。高次分音已经贴近录音,差距主要在第二谐波以下
-- 老弦依然最难拟合:第三、第九和第十三分音的残差最大到 20 dB,亮度、衰减、拨弦位置和梳状深度怎么组合都没能合上
-- 拟合出的空弦比平均律高 4 到 11 音分。App 把每根弦拉回它的音名,让读数、调音器与耳朵三者一致,因此实际发出的音高与拟合值相差不到半个半音
+- 模态模型只在 128 个音位里的 44 个上实测(每弦 11 个);其余 80 个由这些锚点插值,品 25 的 4 个沿用自己品 24 的音色升半音。测量结果——以及起音层——只在 44 个锚点上成立:拟合报告写明 44 个位置的指标不能外推到另外 84 个,我也不在那 84 个上作此声明。那 84 个音走纯 2.0.0 配方,没有实录起音层
+- final6 起音层是残差而不是模型:一段长 3 s 的「录音减谐波重建」,重采样到拟合音位的音高,带着拨片噪声与正弦叠加缺掉的同情共振和琴体共鸣。它是采样声音,44 个锚点共 12.7 MB;其中五个锚点(四根弦的品 21、第三弦的品 9)自身稳态贴近底噪,借同弦健康邻居的层。对录音量,它改善了前 15 ms 能量误差与频谱平坦度,前 4 ms 误差反比纯 2.0.0 略差(4.02 对 3.11 dB)。验收只有我一个人听:单一听者、没有盲 ABX 测试,也没有他人的听音测试
+- 链路自己量到的第二弦尾音偏高:叠层后非谐波占比达到 48%,录音为 35.2%,可能补过了头。一轮试听没有把它判成问题,这里作为记录在案的保留
+- 这层的增益(1.5 × 1.6)、起点阈值(峰值 20%)、3 s 长度与 2.85 s 淡出都是 final6 链的冻结值,留下是因为过了听感验收。9 KB 的参数化起音曾试过但未发布:白噪声的质感听上去发「沙」,平坦度误差 0.1307,而 final6 是 0.0218
+- 模型按标称十二平均律音高合成,拟合所用的部分录音却不在标称音高上:第三弦品 21 的三遍录音强峰都在 657 Hz 附近,标称约 698 Hz,品 24 的录音也有偏移。在这些锚点上做对比因此包含音高差。拟合有意保留目标音高;第四弦品 18 沿用自己那套已认可的专门拟合
+- 可选的十二段按弦实录及其电平校准仍是 v2.21–v2.23 的值:每段管离锚点五个半音以内的品,按早先模型路径的电平校到 2.7 dB 以内。底下换成 2.0.0 音色后,这些校准按构造不再对应当前路径,所以开关是用来并排听两种声音,而不是把它们混在一起
+- 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。模态模型上四个同情共振器固定在空弦频率(220 / 164.814 / 146.832 / 110 Hz),由拨弦经这些耦合系数激发,并随该弦一起止音;按弦音与手指止音仍沿用通用模型
 - 扫描页第一个锚点仍然比后面的贵,近景细节是在第一次移动时才解码的。提前替它付账的做法试过几轮又都撤掉了,最后保留的是最朴素的行为
 - Bundle Identifier 现在是 `com.zehuiwu.electricpipa`,上架前换成你自己的团队标识
 - 明暗滑块统一移动四根弦;分弦亮度引擎里已经有,只需在界面上暴露

@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B3E1000400000000000000F6 /* attack-residuals.bin in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000400000000000000F5 /* attack-residuals.bin */; };
+		B3E1000400000000000000F4 /* attack.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000400000000000000F3 /* attack.json */; };
+		B3E1000400000000000000F2 /* clean.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000400000000000000F1 /* clean.json */; };
 		0CD3CFEA6EC04042BBC70A29 /* PipaGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6635CEBCB09542E49F0226BA /* PipaGeometry.swift */; };
 		528517908AA6459DA1A2425E /* PipaSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811357FBFB8345028163B715 /* PipaSynth.swift */; };
 		5BDD15DD49EF4A96A2B5BD10 /* PipaString.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64B5682BBFA94D2EA1CD21C2 /* PipaString.swift */; };
@@ -24,12 +27,6 @@
 		B3E1000100000000000000C4 /* PipaKitVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E1000100000000000000C3 /* PipaKitVoice.swift */; };
 		B3E1000100000000000000C6 /* PipaKitSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E1000100000000000000C5 /* PipaKitSynth.swift */; };
 		B3E1000100000000000000C8 /* PipaSoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E1000100000000000000C7 /* PipaSoundEngine.swift */; };
-		B3E1000200000000000000D3 /* model.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D2 /* model.json */; };
-		B3E1000200000000000000D5 /* s1-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D4 /* s1-residual.f32 */; };
-		B3E1000200000000000000D7 /* s2-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D6 /* s2-residual.f32 */; };
-		B3E1000200000000000000D9 /* s3-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000D8 /* s3-residual.f32 */; };
-		B3E1000200000000000000DB /* s4-residual.f32 in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DA /* s4-residual.f32 */; };
-		B3E1000200000000000000DD /* provenance.json in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000200000000000000DC /* provenance.json */; };
 		B3E1000300000000000000E2 /* PipaRecordedNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E1000300000000000000E1 /* PipaRecordedNotes.swift */; };
 		B3E1000300000000000000E4 /* PipaRecordedPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E1000300000000000000E3 /* PipaRecordedPlayer.swift */; };
 		B3E1000300000000000000E6 /* RecordedNotes in Resources */ = {isa = PBXBuildFile; fileRef = B3E1000300000000000000E5 /* RecordedNotes */; };
@@ -42,6 +39,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B3E1000400000000000000F5 /* attack-residuals.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = attack-residuals.bin; sourceTree = "<group>"; };
+		B3E1000400000000000000F3 /* attack.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = attack.json; sourceTree = "<group>"; };
+		B3E1000400000000000000F1 /* clean.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = clean.json; sourceTree = "<group>"; };
 		03EDC09128B345BAA0850B7E /* ElectricPipaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElectricPipaApp.swift; sourceTree = "<group>"; };
 		0BD51FCCE049476E8605035F /* WavFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WavFile.swift; sourceTree = "<group>"; };
 		520D5ED709B5433F90CA53F1 /* PipaBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaBody.swift; sourceTree = "<group>"; };
@@ -58,12 +58,6 @@
 		B3E1000100000000000000C3 /* PipaKitVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaKitVoice.swift; sourceTree = "<group>"; };
 		B3E1000100000000000000C5 /* PipaKitSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaKitSynth.swift; sourceTree = "<group>"; };
 		B3E1000100000000000000C7 /* PipaSoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaSoundEngine.swift; sourceTree = "<group>"; };
-		B3E1000200000000000000D2 /* model.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = model.json; sourceTree = "<group>"; };
-		B3E1000200000000000000D4 /* s1-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s1-residual.f32"; sourceTree = "<group>"; };
-		B3E1000200000000000000D6 /* s2-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s2-residual.f32"; sourceTree = "<group>"; };
-		B3E1000200000000000000D8 /* s3-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s3-residual.f32"; sourceTree = "<group>"; };
-		B3E1000200000000000000DA /* s4-residual.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "s4-residual.f32"; sourceTree = "<group>"; };
-		B3E1000200000000000000DC /* provenance.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = provenance.json; sourceTree = "<group>"; };
 		B3E1000300000000000000E1 /* PipaRecordedNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaRecordedNotes.swift; sourceTree = "<group>"; };
 		B3E1000300000000000000E3 /* PipaRecordedPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipaRecordedPlayer.swift; sourceTree = "<group>"; };
 		B3E1000300000000000000E5 /* RecordedNotes */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RecordedNotes; sourceTree = "<group>"; };
@@ -128,12 +122,9 @@
 		B3E1000200000000000000D1 /* KitResources */ = {
 			isa = PBXGroup;
 			children = (
-				B3E1000200000000000000D2 /* model.json */,
-				B3E1000200000000000000D4 /* s1-residual.f32 */,
-				B3E1000200000000000000D6 /* s2-residual.f32 */,
-				B3E1000200000000000000D8 /* s3-residual.f32 */,
-				B3E1000200000000000000DA /* s4-residual.f32 */,
-				B3E1000200000000000000DC /* provenance.json */,
+				B3E1000400000000000000F1 /* clean.json */,
+				B3E1000400000000000000F3 /* attack.json */,
+				B3E1000400000000000000F5 /* attack-residuals.bin */,
 			);
 			path = KitResources;
 			sourceTree = "<group>";
@@ -242,12 +233,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				ABCDEF012345678900000002 /* Assets.xcassets in Resources */,
-				B3E1000200000000000000D3 /* model.json in Resources */,
-				B3E1000200000000000000D5 /* s1-residual.f32 in Resources */,
-				B3E1000200000000000000D7 /* s2-residual.f32 in Resources */,
-				B3E1000200000000000000D9 /* s3-residual.f32 in Resources */,
-				B3E1000200000000000000DB /* s4-residual.f32 in Resources */,
-				B3E1000200000000000000DD /* provenance.json in Resources */,
+				B3E1000400000000000000F2 /* clean.json in Resources */,
+				B3E1000400000000000000F4 /* attack.json in Resources */,
+				B3E1000400000000000000F6 /* attack-residuals.bin in Resources */,
 				C7A100010000000000000004 /* pipa_splat_viewer.html in Resources */,
 				C7A100010000000000000007 /* pipa_yu.m4a in Resources */,
 				B3E1000300000000000000E6 /* RecordedNotes in Resources */,

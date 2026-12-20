@@ -2,9 +2,11 @@
 
 import Foundation
 
-/// One stereo frame. The app is a stereo instrument: the measured model carries
-/// a right-channel gain and phase per partial, so the two strings that sit on
-/// opposite sides of the bridge do not collapse into one point.
+/// One stereo frame. The app is a stereo instrument: the earlier measured model
+/// carried a right-channel gain and phase per partial, so the two strings that
+/// sit on opposite sides of the bridge do not collapse into one point. The
+/// 2.0.0 modal model and the final6 layer are mono and return both channels
+/// equal, while the waveguide still places its strings across the stereo field.
 struct PipaFrame {
     var left: Float
     var right: Float
@@ -23,9 +25,10 @@ struct PipaFrame {
 /// What the audio core needs from a sound model.
 ///
 /// Two models implement it: the Karplus-Strong waveguide bank (`PipaSynth`) and
-/// the measured modal model of the recorded instrument (`PipaKitSynth`). The
-/// core knows nothing else about either, so switching between them is a choice
-/// made when the engine is built, not a branch inside the render loop.
+/// the ElectricPipaKit 2.0.0 modal model with its final6 attack layer
+/// (`PipaKitSynth`). The core knows nothing else about either, so switching
+/// between them is a choice made when the engine is built, not a branch inside
+/// the render loop.
 protocol PipaSoundEngine: AnyObject {
     var masterGain: Float { get set }
 

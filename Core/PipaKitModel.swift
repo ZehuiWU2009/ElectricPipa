@@ -1,101 +1,107 @@
-// Created by Zehui Wu (吴泽荟) on 2026/11/18.
+// Created by Zehui Wu (吴泽荟) on 2026/12/20.
 
 import Foundation
 
-/// The measured modal model behind the four open strings.
+/// The ElectricPipaKit 2.0.0 modal model (128 fitted notes) plus the final6
+/// attack layer, packaged for the app's own audio engine.
 ///
-/// These are the fitted numbers that ElectricPipaKit 1.0.0 ships — strings one
-/// to three from the V3 fit, string four from the V3.1 tail correction — moved
-/// into the app so that they can run inside the app's own audio engine. The
-/// kit's ready-made player only knows four fixed pitches; this app has to sound
-/// 32 stop positions on each string, plus the wheel, tan-tiao and a roll that
-/// never stops, all through one engine and one output format.
+/// Ported from the ElectricPipaKit 2.0.0 `PipaModel.swift` (2026/12/18): 44
+/// measured anchors, 80 interpolated and 4 extrapolated positions drive 128
+/// independent sinusoidal recipes (`clean.json`, 24 oscillators per note in
+/// the common case). The kit's own player addresses one note by string and
+/// fret; the app owns the audio graph, so the model is loaded here once and
+/// its voices are started on the render thread.
 ///
-/// What is taken over unchanged: every modal amplitude, split pair, fast and
-/// slow decay constant, stereo calibration, attack time and output gain, and
-/// the 1.5 s residual layer (interleaved stereo Float32, little endian, 48 kHz)
-/// that keeps the synthesis identical to the take that was accepted by ear.
-/// What had to change: the sample rate is a parameter instead of a fixed
-/// 48 kHz, so the engine can run at whatever rate the device actually gives us;
-/// the residual is resampled once at load time when that rate is not 48 kHz.
+/// The attack-enhancement result is attached per measured note. Each of the
+/// 44 anchors carries a 3 s mono residual layer extracted from the stage-3
+/// recordings with the frozen `final6` chain (20% peak onset, 50 ms / 25 ms
+/// segmented least squares, 2.85 s fade, resampled onto the fitted note
+/// pitch). The five anchors whose steady state sits near the noise floor use
+/// the same adjacent healthy donors as `clean_substitute.py` (s1/s2/s3/s4
+/// pin21 and s3 pin09). The remaining 84 interpolated/extrapolated notes have
+/// no recording to extract from and stay 2.0.0-only, as the fitting report
+/// warns against extrapolating the 44-position measurements.
 ///
-/// The four strings are numbered by thickness, matching the app's index after
-/// the mapping the kit recommends: 1 is the thinnest (子弦, 221.44 Hz as
-/// measured), 4 is the thickest (缠弦, 110.585 Hz).
+/// Voice numbering: the app indexes strings from the thickest (0, Chan) to
+/// the thinnest (3, Zi); the kit numbers them the other way round (first is
+/// the thinnest). Everything crossing that boundary goes through
+/// `note(appString:fret:)`.
 struct PipaKitModel {
 
-    struct Pair {
-        let splitHz: Double
-        let ratio: Double
-        let relativePhase: Double
-        let rightSecondaryGain: Double
-        let rightSecondaryPhase: Double
-    }
-
+    /// One oscillator recipe in the 2.0.0 parameter pack. `frames` are
+    /// reference frames at 48 kHz and `levels` the piecewise-linear amplitude
+    /// at each breakpoint.
     struct Mode {
-        let amplitude: Double
-        let fastFraction: Double
-        let fastTau: Double
-        let slowTau: Double
-        let frequencyRatio: Double
+        let hz: Double
         let phase: Double
-        let rightGain: Double
-        let rightPhase: Double
-        let pair: Pair?
+        let frames: [Int]
+        let levels: [Double]
     }
 
-    struct Calibration {
-        let rightMultiplier: Double
-        let leftFeed: Double
+    /// The final6 residual layer of one measured anchor, stored as normalized
+    /// little-endian Int16 plus the scale back into the raw 2.0.0 voice domain.
+    struct AttackLayer {
+        let samples: [Int16]
+        let scale: Double
+        /// Where the layer came from, for inspection and documentation.
+        let source: String
+        let donor: Bool
+        let sourceF0: Double
+        let modelF0: Double
+        let ratio: Double
     }
 
-    struct Preset {
-        /// 1 is the thinnest string, 4 the thickest.
-        let string: Int
-        /// Open pitch the fit measured on the recording.
-        let frequencyHz: Double
-        let attackSeconds: Double
-        let attackSoftening: Double
-        let outputGain: Double
+    struct Note {
+        let gain: Double
         let modes: [Mode]
-        let calibration: Calibration
-        /// Interleaved left/right, already at the engine's sample rate.
-        let residual: [Float]
+        let attack: AttackLayer?
     }
 
-    /// Sampling rate of the shipped parameters and of the residual files.
+    /// Reference sampling rate of `clean.json`, of the envelope frame indices
+    /// and of the stored attack layers.
     static let sourceSampleRate = 48_000.0
+    static let fretsPerString = 32
+    static let expectedNoteCount = 128
+    static let expectedAttackAnchors = 44
+    static let attackFrameCount = 144_000
 
-    let sampleRate: Double
-    /// Index 0 is string 1 (thinnest).
-    let presets: [Preset]
+    /// Kit order: 4 strings (s1 thinnest .. s4 thickest) x 32 frets.
+    let notes: [Note]
+    let attackAnchorCount: Int
 
     // MARK: - Decoding
 
-    private struct File: Decodable {
-        let version: String
-        let sampleRate: Int
-        let presets: [FilePreset]
+    private struct CleanFileNote: Decodable {
+        let gain: Double
+        let modes: [CleanFileMode]
     }
 
-    private struct FilePreset: Decodable {
-        struct FilePair: Decodable {
-            let splitHz: Double, ratio: Double, relativePhase: Double
-            let rightSecondaryGain: Double, rightSecondaryPhase: Double
-        }
-        struct FileMode: Decodable {
-            let amplitude: Double, fastFraction: Double, fastTau: Double, slowTau: Double
-            let frequencyRatio: Double, phase: Double, rightGain: Double, rightPhase: Double
-            let pair: FilePair?
-        }
-        struct FileCalibration: Decodable {
-            let rightMultiplier: Double, leftFeed: Double
-        }
-        let string: Int
-        let frequencyHz: Double, attackSeconds: Double, attackSoftening: Double, outputGain: Double
-        let modes: [FileMode]
-        let stereoCalibration: FileCalibration
-        let residualFile: String
+    private struct CleanFileMode: Decodable {
+        let hz: Double
+        let phase: Double
+        let frames: [Int]
+        let levels: [Double]
+    }
+
+    private struct AttackFile: Decodable {
+        let format: String
+        let sampleRate: Int
+        let frameCount: Int
+        let encoding: String
+        let kitCleanSha256: String
+        let notes: [String: [String: AttackEntry]]
+    }
+
+    private struct AttackEntry: Decodable {
+        let pos: String
+        let offsetFrames: Int
+        let frames: Int
+        let scale: Double
+        let source: String
+        let donor: Bool
+        let sourceF0: Double
+        let modelF0: Double
+        let ratio: Double
     }
 
     enum LoadError: Error, CustomStringConvertible {
@@ -110,84 +116,133 @@ struct PipaKitModel {
         }
     }
 
-    /// Load the packaged model.
+    /// Load `clean.json` and the final6 attack layer.
     /// - Parameters:
-    ///   - directory: folder holding `model.json` and the residual files. Nil
-    ///     means the app bundle, so the shipping app passes nothing and the
-    ///     command-line renderer passes `Core/KitResources`.
-    ///   - sampleRate: rate the engine will run at. The residual is resampled
-    ///     to it once, here, never inside the audio callback.
-    static func load(from directory: URL? = nil, sampleRate: Double) throws -> PipaKitModel {
+    ///   - directory: folder holding `clean.json`, `attack.json` and
+    ///     `attack-residuals.bin`. Nil means the app bundle (files copied flat
+    ///     into it, or under a `KitResources` subfolder).
+    ///   - sampleRate: retained for call-site compatibility; the model stores
+    ///     the 48 kHz parameter pack and each voice adapts to the actual rate.
+    static func load(from directory: URL? = nil, sampleRate: Double = sourceSampleRate) throws -> PipaKitModel {
         guard sampleRate > 0, sampleRate.isFinite else {
             throw LoadError.invalid("采样率 \(sampleRate)")
         }
-        let modelURL = try locate("model", withExtension: "json", in: directory)
+        let cleanURL = try locate("clean", withExtension: "json", in: directory)
+        let attackURL = try locate("attack", withExtension: "json", in: directory)
+        let attackBinURL = try locate("attack-residuals", withExtension: "bin", in: directory)
+
         let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let file: File
+        let rawNotes: [CleanFileNote]
         do {
-            file = try decoder.decode(File.self, from: Data(contentsOf: modelURL))
+            rawNotes = try decoder.decode([CleanFileNote].self, from: Data(contentsOf: cleanURL))
         } catch {
-            throw LoadError.invalid("model.json 解析失败：\(error)")
+            throw LoadError.invalid("clean.json 解析失败：\(error)")
         }
-        guard file.sampleRate == Int(sourceSampleRate) else {
-            throw LoadError.invalid("model.json 采样率 \(file.sampleRate)")
-        }
-        guard file.presets.map(\.string) == [1, 2, 3, 4] else {
-            throw LoadError.invalid("model.json 弦序不是 1…4")
+        guard rawNotes.count == expectedNoteCount else {
+            throw LoadError.invalid("clean.json 音数 \(rawNotes.count)，应为 \(expectedNoteCount)")
         }
 
-        var presets: [Preset] = []
-        presets.reserveCapacity(4)
-        for preset in file.presets {
-            let numbers = [preset.frequencyHz, preset.attackSeconds, preset.attackSoftening, preset.outputGain,
-                           preset.stereoCalibration.rightMultiplier, preset.stereoCalibration.leftFeed]
-            guard numbers.allSatisfy({ $0.isFinite }), preset.frequencyHz > 0, preset.attackSeconds > 0,
-                  (0...1).contains(preset.attackSoftening), preset.outputGain > 0, !preset.modes.isEmpty else {
-                throw LoadError.invalid("第 \(preset.string) 弦的参数越界")
+        let attackFile: AttackFile
+        do {
+            attackFile = try decoder.decode(AttackFile.self, from: Data(contentsOf: attackURL))
+        } catch {
+            throw LoadError.invalid("attack.json 解析失败：\(error)")
+        }
+        guard attackFile.format == "final6-attack-v1",
+              attackFile.sampleRate == Int(sourceSampleRate),
+              attackFile.frameCount == attackFrameCount,
+              attackFile.encoding == "int16le" else {
+            throw LoadError.invalid("attack.json 格式不是 final6-attack-v1 / 48 kHz / 3 s")
+        }
+        let binData: Data
+        do {
+            binData = try Data(contentsOf: attackBinURL)
+        } catch {
+            throw LoadError.missing(attackBinURL.lastPathComponent)
+        }
+        let expectedBytes = expectedAttackAnchors * attackFrameCount * MemoryLayout<Int16>.size
+        guard binData.count == expectedBytes else {
+            throw LoadError.invalid("attack-residuals.bin 大小 \(binData.count) B，应为 \(expectedBytes) B")
+        }
+
+        // Build the attack map by kit-order note index.
+        var attackByIndex: [Int: AttackLayer] = [:]
+        let tagToKitString = ["s1": 0, "s2": 1, "s3": 2, "s4": 3]
+        for (tag, entries) in attackFile.notes {
+            guard let kitString = tagToKitString[tag] else {
+                throw LoadError.invalid("attack.json 未知弦号 \(tag)")
+            }
+            for (fretText, entry) in entries {
+                guard let fret = Int(fretText), (0..<fretsPerString).contains(fret) else {
+                    throw LoadError.invalid("attack.json 音位越界 \(tag) \(fretText)")
+                }
+                guard entry.frames == attackFrameCount,
+                      entry.offsetFrames >= 0,
+                      entry.offsetFrames + entry.frames <= expectedAttackAnchors * attackFrameCount,
+                      entry.scale.isFinite, entry.scale > 0 else {
+                    throw LoadError.invalid("attack.json 条目越界 \(tag) \(fretText)")
+                }
+                let byteOffset = entry.offsetFrames * MemoryLayout<Int16>.size
+                let byteCount = entry.frames * MemoryLayout<Int16>.size
+                var samples = [Int16](repeating: 0, count: entry.frames)
+                binData.withUnsafeBytes { raw in
+                    let base = raw.baseAddress!.advanced(by: byteOffset)
+                    samples.withUnsafeMutableBytes { destination in
+                        destination.copyMemory(from: UnsafeRawBufferPointer(start: base, count: byteCount))
+                    }
+                }
+                // The stored file is little endian; make that explicit so the
+                // loader stays correct if it ever runs on a big-endian host.
+                if Int16(littleEndian: 1) != 1 {
+                    for index in samples.indices { samples[index] = Int16(littleEndian: samples[index]) }
+                }
+                let index = kitString * fretsPerString + fret
+                attackByIndex[index] = AttackLayer(samples: samples, scale: entry.scale,
+                                                   source: entry.source, donor: entry.donor,
+                                                   sourceF0: entry.sourceF0,
+                                                   modelF0: entry.modelF0, ratio: entry.ratio)
+            }
+        }
+        guard attackByIndex.count == expectedAttackAnchors else {
+            throw LoadError.invalid("attack.json 只有 \(attackByIndex.count) 个锚点，应为 \(expectedAttackAnchors)")
+        }
+
+        var notes: [Note] = []
+        notes.reserveCapacity(rawNotes.count)
+        for (index, raw) in rawNotes.enumerated() {
+            guard raw.gain.isFinite, raw.gain > 0, !raw.modes.isEmpty else {
+                throw LoadError.invalid("第 \(index) 条参数越界")
             }
             var modes: [Mode] = []
-            modes.reserveCapacity(preset.modes.count)
-            for mode in preset.modes {
-                let values = [mode.amplitude, mode.fastFraction, mode.fastTau, mode.slowTau,
-                              mode.frequencyRatio, mode.phase, mode.rightGain, mode.rightPhase]
-                guard values.allSatisfy({ $0.isFinite }), mode.amplitude >= 0,
-                      (0...1).contains(mode.fastFraction), mode.fastTau > 0, mode.slowTau > 0,
-                      mode.frequencyRatio > 0, mode.rightGain >= 0 else {
-                    throw LoadError.invalid("第 \(preset.string) 弦的模态越界")
+            modes.reserveCapacity(raw.modes.count)
+            for mode in raw.modes {
+                guard mode.hz.isFinite, mode.hz > 0, mode.hz < sourceSampleRate / 2,
+                      mode.phase.isFinite,
+                      mode.frames.count == mode.levels.count,
+                      mode.frames.first == 0,
+                      mode.levels.allSatisfy({ $0.isFinite }),
+                      zip(mode.frames, mode.frames.dropFirst()).allSatisfy({ $0 < $1 }) else {
+                    throw LoadError.invalid("第 \(index) 条含非法振荡器包络")
                 }
-                let pair = try mode.pair.map { pair -> Pair in
-                    let pairValues = [pair.splitHz, pair.ratio, pair.relativePhase,
-                                      pair.rightSecondaryGain, pair.rightSecondaryPhase]
-                    guard pairValues.allSatisfy({ $0.isFinite }), pair.ratio >= 0 else {
-                        throw LoadError.invalid("第 \(preset.string) 弦的拍频参数越界")
-                    }
-                    return Pair(splitHz: pair.splitHz, ratio: pair.ratio, relativePhase: pair.relativePhase,
-                                rightSecondaryGain: pair.rightSecondaryGain,
-                                rightSecondaryPhase: pair.rightSecondaryPhase)
-                }
-                modes.append(Mode(amplitude: mode.amplitude, fastFraction: mode.fastFraction,
-                                  fastTau: mode.fastTau, slowTau: mode.slowTau,
-                                  frequencyRatio: mode.frequencyRatio, phase: mode.phase,
-                                  rightGain: mode.rightGain, rightPhase: mode.rightPhase, pair: pair))
+                modes.append(Mode(hz: mode.hz, phase: mode.phase,
+                                  frames: mode.frames, levels: mode.levels))
             }
-            let residualURL = try locate(preset.residualFile, withExtension: nil, in: directory)
-            let residual = try readResidual(at: residualURL, targetRate: sampleRate)
-            presets.append(Preset(string: preset.string, frequencyHz: preset.frequencyHz,
-                                  attackSeconds: preset.attackSeconds,
-                                  attackSoftening: preset.attackSoftening,
-                                  outputGain: preset.outputGain, modes: modes,
-                                  calibration: Calibration(
-                                    rightMultiplier: preset.stereoCalibration.rightMultiplier,
-                                    leftFeed: preset.stereoCalibration.leftFeed),
-                                  residual: residual))
+            notes.append(Note(gain: raw.gain, modes: modes, attack: attackByIndex[index]))
         }
-        return PipaKitModel(sampleRate: sampleRate, presets: presets)
+        return PipaKitModel(notes: notes, attackAnchorCount: attackByIndex.count,
+                            cleanSHA256: attackFile.kitCleanSha256)
     }
 
-    /// Model file lookup: an explicit folder, or the app bundle (files are
-    /// copied flat into the bundle by the Resources build phase, with a
-    /// `KitResources` subfolder accepted in case the folder reference is used).
+    /// SHA-256 of the bundled `clean.json`, as recorded in `attack.json`.
+    let cleanSHA256: String
+
+    private init(notes: [Note], attackAnchorCount: Int, cleanSHA256: String) {
+        self.notes = notes
+        self.attackAnchorCount = attackAnchorCount
+        self.cleanSHA256 = cleanSHA256
+    }
+
+    /// Loader lookup: explicit folder, bundle root, or the KitResources subfolder.
     private static func locate(_ name: String, withExtension suffix: String?, in directory: URL?) throws -> URL {
         let fileManager = FileManager.default
         if let directory {
@@ -202,64 +257,28 @@ struct PipaKitModel {
         throw LoadError.missing(suffix.map { "\(name).\($0)" } ?? name)
     }
 
-    /// Read interleaved stereo little-endian Float32 and bring it to the
-    /// engine's rate. The residual is a broadband noise-and-body layer, so a
-    /// linear resample of it cannot colour the tone; it only has to keep the
-    /// layer's level and spectrum in the same place.
-    private static func readResidual(at url: URL, targetRate: Double) throws -> [Float] {
-        let data = try Data(contentsOf: url)
-        guard data.count % 8 == 0, !data.isEmpty else { throw LoadError.invalid("残余层 \(url.lastPathComponent) 长度不对") }
-        let frames = data.count / 8
-        var source = [Float](repeating: 0, count: frames * 2)
-        data.withUnsafeBytes { raw in
-            for index in 0..<(frames * 2) {
-                let offset = index * 4
-                let bits = UInt32(raw[offset]) | (UInt32(raw[offset + 1]) << 8)
-                    | (UInt32(raw[offset + 2]) << 16) | (UInt32(raw[offset + 3]) << 24)
-                source[index] = Float(bitPattern: bits)
-            }
-        }
-        guard source.allSatisfy({ $0.isFinite }) else { throw LoadError.invalid("残余层含非有限值") }
-        if abs(targetRate - sourceSampleRate) < 0.5 { return source }
+    // MARK: - Addressing
 
-        // Linear interpolation, done once at load time on a worker thread.
-        let ratio = sourceSampleRate / targetRate
-        let outputFrames = max(1, Int((Double(frames) / ratio).rounded()))
-        var output = [Float](repeating: 0, count: outputFrames * 2)
-        for frame in 0..<outputFrames {
-            let position = Double(frame) * ratio
-            let base = min(Int(position), max(frames - 2, 0))
-            let fraction = Float(position - Double(base))
-            let next = min(base + 1, frames - 1)
-            for channel in 0..<2 {
-                let a = source[base * 2 + channel]
-                let b = source[next * 2 + channel]
-                output[frame * 2 + channel] = a + (b - a) * fraction
-            }
-        }
-        return output
+    /// Note for one app string and fret.
+    /// - Parameters:
+    ///   - string: app index, 0 is 缠弦 (thickest, kit s4), 3 is 子弦 (kit s1).
+    ///   - fret: 0 open string, 0...31.
+    func note(appString: Int, fret: Int) -> Note {
+        let clampedString = min(max(appString, 0), 3)
+        let clampedFret = min(max(fret, 0), Self.fretsPerString - 1)
+        let kitString = 3 - clampedString
+        return notes[kitString * Self.fretsPerString + clampedFret]
     }
 
-    /// Open pitch the fit measured, before any tuning correction.
-    /// - Parameter string: the app's index, 0 being 缠弦, the thickest string.
-    func measuredFrequency(string: Int) -> Double {
-        preset(for: string).frequencyHz
+    /// Open-string frequency of an app string in the 2.0.0 fit (220 / 164.814 /
+    /// 146.832 / 110 Hz for Zi, Zhong, Lao, Chan).
+    func openFrequency(appString: Int) -> Double {
+        note(appString: appString, fret: 0).modes[0].hz
     }
 
-    /// The app numbers the strings from the thickest (0, 缠弦) to the thinnest
-    /// (3, 子弦); the kit numbers them the other way round. Everything that
-    /// crosses between the two goes through here, because a reversed pair of
-    /// outer strings still sounds like a Pipa and nobody notices until the
-    /// pitches are checked.
-    func preset(for string: Int) -> Preset {
-        let clamped = min(max(string, 0), presets.count - 1)
-        return presets[presets.count - 1 - clamped]
-    }
-
-    /// Build one voice. Allocation happens here, never on the audio thread, so
-    /// the synth builds its voices up front and only restarts them per pluck.
-    func makeVoice(string: Int, fittedPosition: Double) -> PipaKitVoice {
-        PipaKitVoice(preset: preset(for: string), sampleRate: sampleRate,
-                     fittedPosition: fittedPosition)
+    /// Build one voice. The app pre-builds every voice outside the render
+    /// thread and only starts them inside the callback.
+    func makeVoice(appString: Int, fret: Int, sampleRate: Double) -> PipaKitVoice {
+        PipaKitVoice(note: note(appString: appString, fret: fret), sampleRate: sampleRate)
     }
 }

@@ -127,15 +127,13 @@ for stringIndex in 0..<4 {
         }
 
         // The shifted model, the way the app plays it.
-        guard let model = try? PipaKitModel.load(from: root.appendingPathComponent("Core/KitResources"),
-                                                 sampleRate: sampleRate) else {
+        guard let model = try? PipaKitModel.load(from: root.appendingPathComponent("Core/KitResources")) else {
             print("  模态模型载入失败")
             continue
         }
         let synth = PipaKitSynth(model: model, sampleRate: sampleRate)
         var modelSamples = [Float](repeating: 0, count: Int(2.5 * sampleRate))
-        synth.pluck(string: stringIndex, fret: fret, velocity: 0.9,
-                    position: PipaKitSynth.fittedPluckPosition[stringIndex])
+        synth.pluck(string: stringIndex, fret: fret, velocity: 0.9, position: 0.5)
         var frameIndex = 0
         while frameIndex < modelSamples.count {
             modelSamples[frameIndex] = synth.renderFrame().left

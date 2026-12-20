@@ -3,9 +3,9 @@
 //  Render the same note three ways, for listening side by side.
 //
 //  The waveguide before the December fit, the waveguide after it, and the
-//  measured modal model that the app plays by default. All three are rendered
-//  by the app's own kernels, so what lands in the files is what the app
-//  sounds like.
+//  ElectricPipaKit 2.0.0 modal model with its final6 attack layer, which the
+//  app plays by default. All three are rendered by the app's own kernels, so
+//  what lands in the files is what the app sounds like.
 
 import Foundation
 
@@ -41,9 +41,8 @@ let newDecay: [Double] = [11.56, 8.80, 11.41, 6.39]
 let newPosition: [Double] = [0.090, 0.123, 0.121, 0.180]
 let newComb: [Double] = [0.9990, 0.5317, 0.9990, 0.8810]
 
-// The measured modal model, which the app plays by default.
-let model = try PipaKitModel.load(from: URL(fileURLWithPath: "Core/KitResources"),
-                                 sampleRate: sampleRate)
+// The modal model (2.0.0 + final6), which the app plays by default.
+let model = try PipaKitModel.load(from: URL(fileURLWithPath: "Core/KitResources"))
 
 for entry in strings {
     let synth = PipaSynth(sampleRate: sampleRate)

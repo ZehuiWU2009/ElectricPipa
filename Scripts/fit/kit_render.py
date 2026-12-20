@@ -1,11 +1,17 @@
 # Created by Zehui Wu (吴泽荟) on 2026/12/8.
 
-"""The measured modal model, rendered the same way the app renders it.
+"""The earlier 1.x measured modal model, rendered the way that engine rendered it.
 
-This is a transcription of `PipaKitVoice` in Swift, so that the parameters of
-a fitted string can be rendered outside the app and compared with the
-recording they came from. Everything the app does to the partials has to be
-here too, because leaving any of it out changes the sound enough to matter:
+Kept as the reference mirror for the v2.7-v2.24 fitting work. The app now
+plays ElectricPipaKit 2.0.0 (`clean.json`, a sum of 17-30 damped oscillators
+per note) plus the final6 attack layer on its 44 measured anchors, so this
+module no longer matches the shipped voice.
+
+This was a transcription of the 1.x `PipaKitVoice` in Swift, so that the
+parameters of a fitted string could be rendered outside the app and compared
+with the recording they came from. Everything the app did to the partials had
+to be here too, because leaving any of it out changes the sound enough to
+matter:
 
     the two decay components run separately, each on its own time constant
     the high partials are softened at the attack and the softening relaxes
@@ -13,7 +19,7 @@ here too, because leaving any of it out changes the sound enough to matter:
     a split partner is mixed in and the pair is normalised
     the residual layer is added on top, unchanged
 
-The last one is why the residual is stored separately rather than being
+The last one is why the residual was stored separately rather than being
 folded into the partials: it is the part of the take that the partials cannot
 carry, and it carries the room and the pick noise with it.
 """
@@ -26,7 +32,8 @@ def render_voice(preset, sample_rate=SR, seconds=6.0, velocity=1.0,
                   position=0.5, fitted_position=None, shift=1.0):
     """Render one string of the modal model, the way the app does.
 
-    The parameters follow `Core/KitResources/model.json`:
+    The parameters followed the 1.x `Core/KitResources/model.json` (retired in
+    v2.25, kept in `.backups/kit1x-20261220/`):
 
         modes[i].amplitude        how loud the partial is
         modes[i].fast_fraction    how much of it starts on the fast decay

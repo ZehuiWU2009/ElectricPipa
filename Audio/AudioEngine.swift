@@ -6,11 +6,11 @@ import UIKit
 
 /// Which synthesis model the engine should sound.
 ///
-/// `measured` is the modal model fitted from the recorded instrument and
-/// accepted by ear on the four open strings. `waveguide` is the Karplus-Strong
-/// bank the app shipped with before. Both run through the same event queue and
-/// the same render block, so switching is a rebuild of the kernel, not a second
-/// audio path.
+/// `measured` is the ElectricPipaKit 2.0.0 modal model (128 fitted positions)
+/// with the final6 attack layer on the 44 measured anchors. `waveguide` is the
+/// Karplus-Strong bank the app shipped with before. Both run through the same
+/// event queue and the same render block, so switching is a rebuild of the
+/// kernel, not a second audio path.
 enum PipaSoundModel: String, CaseIterable, Identifiable {
     case measured
     case waveguide
@@ -19,7 +19,7 @@ enum PipaSoundModel: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .measured: return "实测模态 · 默认"
+        case .measured: return "2.0 模态 · 默认"
         case .waveguide: return "波导模型 · 备用"
         }
     }
@@ -27,7 +27,7 @@ enum PipaSoundModel: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .measured:
-            return "四根空弦取自实琴录音拟合的模态参数，按品移位后发声。"
+            return "ElectricPipaKit 2.0.0 的 128 个音位拟合参数，44 个实测音位叠 final6 起音残差层。"
         case .waveguide:
             return "Karplus-Strong 数字波导，按音高实时生成。"
         }
@@ -65,11 +65,11 @@ final class AudioEngine: ObservableObject {
     private var sessionReady = false
     private var pendingStart = false
 
-    /// Cached measured model, one per device sample rate. Loading decodes 2.3 MB
-    /// of parameters and residual audio, which is far too much for the render
-    /// thread and pointless to repeat on every engine restart.
+    /// Cached 2.0.0 model and attack layer. Loading decodes 11 MB of note
+    /// parameters and 12 MB of residual audio, which is far too much for the
+    /// render thread and pointless to repeat on every engine restart. Voices
+    /// adapt to the actual output rate, so one cache entry serves every rate.
     private var kitModel: PipaKitModel?
-    private var kitModelRate: Double = 0
 
     /// The recorded stopped notes, read once in the background.
     ///
@@ -371,7 +371,7 @@ final class AudioEngine: ObservableObject {
             modelNote = nil
             return PipaAudioCore(sampleRate: sampleRate, bodySizeScale: 1.0)
         }
-        if let model = loadKitModel(sampleRate: sampleRate) {
+        if let model = loadKitModel() {
             activeModel = .measured
             let synth = PipaKitSynth(model: model, sampleRate: sampleRate)
             // The recorded stopped notes were read in the background when the
@@ -416,17 +416,16 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    private func loadKitModel(sampleRate: Double) -> PipaKitModel? {
-        if let kitModel, abs(kitModelRate - sampleRate) < 0.5 { return kitModel }
+    private func loadKitModel() -> PipaKitModel? {
+        if let kitModel { return kitModel }
         do {
-            let model = try PipaKitModel.load(sampleRate: sampleRate)
+            let model = try PipaKitModel.load()
             kitModel = model
-            kitModelRate = sampleRate
             return model
         } catch {
             kitModel = nil
-            modelNote = "实测音色未载入，已使用波导模型：\(error)"
-            print("实测音色加载失败：\(error)")
+            modelNote = "2.0 模态音色未载入，已使用波导模型：\(error)"
+            print("2.0 模态音色加载失败：\(error)")
             return nil
         }
     }

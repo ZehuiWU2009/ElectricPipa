@@ -1,5 +1,7 @@
 # ElectricPipa · 2026-12-10 ElectricPipaKit 整合变更说明
 
+> **2026-12-20 补记（v2.25）**：本文记录的是 v2.21–v2.23 时期把按弦实录接到 1.x 空弦模态引擎上的那次整合。此后默认音色已换成 ElectricPipaKit 2.0.0（128 个拟合音位，44 个锚点叠 final6 起音层），`Core/KitResources/` 里的 `model.json`、`provenance.json` 与四条残余层已删除，换成 `clean.json`、`attack.json`、`attack-residuals.bin`；文中关于 `model.json` 版本号、空弦移调路径与基频缺失的段落只作历史记录。按弦实录本身（`Core/RecordedNotes/`、开关与三把位映射）仍然保留，且三把位如今同时是 2.0.0 的实测锚点；当前状态见 README 贡献 4 与 v2.25。
+
 ## 一句话
 
 App 到按弦音原来只有一条路：模态模型按品数往上移调，是规则不是测量。现在每根弦上有三个把位是实琴录下来的，按到那三品时放录音，其余品位照旧。开关默认关闭，在设置里可以打开对比。
