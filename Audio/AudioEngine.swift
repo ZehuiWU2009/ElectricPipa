@@ -19,8 +19,8 @@ enum PipaSoundModel: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .measured: return "2.0 模态 · 默认"
-        case .waveguide: return "波导模型 · 备用"
+        case .measured: return "2.0 模态"
+        case .waveguide: return "波导模型"
         }
     }
 
@@ -109,14 +109,13 @@ final class AudioEngine: ObservableObject {
 
     /// Whether the recorded stopped notes are played where a recording exists.
     ///
-    /// The fitted model covers the four open strings. Above them the app used
-    /// to shift that model by the number of frets, which is a rule rather than
-    /// a measurement. The recordings are the real notes for one position on
-    /// each string, and this switch puts them in.
+    /// The fitted model covers all 128 positions. The recordings are the real
+    /// instrument at three positions per string, and this switch lets them
+    /// answer for the frets around each of those anchors.
     ///
-    /// Off by default, because it is a comparison between two ways of reaching
-    /// the same note and the choice belongs to the player.
-    @Published var usesRecordedFrettedNotes: Bool = false {
+    /// On by default. The recordings load in the background; until they arrive
+    /// the fitted model answers, and the kernel is rebuilt once they are ready.
+    @Published var usesRecordedFrettedNotes: Bool = true {
         didSet {
             guard usesRecordedFrettedNotes != oldValue else { return }
             DispatchQueue.main.async { [weak self] in self?.rebuild() }
@@ -380,8 +379,9 @@ final class AudioEngine: ObservableObject {
             if usesRecordedFrettedNotes {
                 if let notes = recordedNotes {
                     synth.attachRecordedNotes(notes)
+                    modelNote = nil
                 } else {
-                    modelNote = "按弦实录还在读取，稍后再开一次即可"
+                    modelNote = "按弦实录还在读取，读好后自动生效"
                 }
             }
             synth.usesRecordedFrettedNotes = usesRecordedFrettedNotes

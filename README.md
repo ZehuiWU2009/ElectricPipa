@@ -110,7 +110,7 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **The recorded stopped notes stay as an option.**
 
-- The twelve stopped takes integrated in v2.21–v2.23 remain: three positions per string — the fifth, twelfth and twenty-fourth — played inside the same render loop and stretched by resampling onto the pitch the app names, each covering every fret within five semitones of its anchor, so that 28 of the 31 stopped positions come from a recording. The switch is off by default. Since v2.25 those three positions are also measured anchors of the 2.0.0 model, each with its final6 layer, so turning the switch on compares the recording against a fitted note at the same position instead of covering for a shifted open string
+- The twelve stopped takes integrated in v2.21–v2.23 remain: three positions per string — the fifth, twelfth and twenty-fourth — played inside the same render loop and stretched by resampling onto the pitch the app names, each covering every fret within five semitones of its anchor, so that 28 of the 31 stopped positions come from a recording. The switch is on by default. Since v2.25 those three positions are also measured anchors of the 2.0.0 model, each with its final6 layer, so the switch compares the recording against a fitted note at the same position instead of covering for a shifted open string
 - The waveguide stays in the app as the second model, switchable in the playing settings and taking over if the kit resources fail to load. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ### Contribution 5 · The techniques both models share
@@ -167,7 +167,7 @@ flowchart TB
     end
     subgraph AUDIO ["Audio render thread"]
         Q["SPSC event queue<br/>lock-free, sample-accurate"]
-        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0, 128 fitted notes (default)<br/>final6 attack layer at 44 anchors<br/>recorded stopped notes (optional, off by default)"]
+        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0, 128 fitted notes<br/>final6 attack layer at 44 anchors<br/>recorded stopped notes (on by default)"]
         S1["PipaString × 4<br/>digital waveguide"]
         B["PipaBody<br/>low-shelf filter + five peaking resonances"]
         G["master gain"]
@@ -190,7 +190,7 @@ flowchart TB
 | Event queue | Lock-free SPSC ring buffer, sample-accurate scheduling | `Audio/PipaAudioCore.swift` |
 | Sound model | Both models implement one interface, chosen when the engine is built | `Core/PipaSoundEngine.swift` |
 | Fitted modal model | ElectricPipaKit 2.0.0: 128 notes (44 measured, 80 interpolated, 4 extrapolated), 17 to 30 sinusoidal modes each; the 44 measured anchors add the final6 3 s attack residual layer; sympathetic resonators are driven through the bridge | `Core/PipaKitModel.swift`, `Core/PipaKitVoice.swift`, `Core/PipaKitSynth.swift`, `Core/KitResources/` |
-| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names. Off by default; switched on in the playing settings, and only on the modal model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
+| Recorded stopped notes | Three measured positions on each string, played as themselves in the same render loop and stretched onto the pitch the app names. On by default; can be switched off in the playing settings, and only on the modal model | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift`, `Core/RecordedNotes/` |
 | String model | Digital waveguide, loop low-pass, all-pass fractional delay | `Core/PipaString.swift` |
 | Body | Low-shelf filter and five peaking resonances, commuted synthesis | `Core/PipaBody.swift` |
 | Four-string engine | Per-string timbre gradient, sympathetic coupling, technique scheduling | `Core/PipaSynth.swift` |
@@ -203,7 +203,7 @@ flowchart TB
 | Viewing page | A rotatable, pinch-zoomable 3D Gaussian splat of my own instrument, rendered from a self-contained viewer. Eleven named parts across the front, back and side, each with a bilingual note on the craft and the culture behind it. Tapping a highlight reveals the name, tapping the name opens the note. The earlier photographed projection, built from two photographs, stays in the app as a lighter fallback | `App/PipaSplatView.swift`, `App/Pipa3DBrowseView.swift`, `App/PipaPartAnnotations.swift` |
 | Playing board | A 2D photo board with four strings, six xiang and twenty-five frets; touch anywhere near a string and the nearest stop sounds, drag across the strings to strum | `App/FretboardView.swift`, `App/PipaGeometry.swift` |
 | Technique buttons | Strum up (fu), strum down (sao), tremolo (lun), tan-tiao (弹挑) and damping, each triggering on the sample-accurate event queue. Continuous mode keeps lun and tan-tiao running while a tap moves them to a new string or stop; the position panel gives exact high-register stops | `App/PipaView.swift`, `Audio/PipaAudioCore.swift` |
-| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the fitted note. Off by default and switched on in the playing settings; the open strings and every other position keep the 2.0.0 notes, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
+| Recorded stopped notes | Three positions on each string, measured from recordings of the instrument, played as themselves instead of the fitted note. On by default and can be switched off in the playing settings; the open strings and every other position keep the 2.0.0 notes, so the two ways of reaching a note can be compared by ear | `Core/PipaRecordedNotes.swift`, `Core/PipaRecordedPlayer.swift` |
 | Timbre and volume | On the waveguide the brightness slider moves the loop low-pass of all four strings; on the modal model it tilts each mode's weight around 1 kHz, (f / 1000 Hz)^tilt, and the pluck-position control reweights the modes by the pick's node. Both act on the next pluck, and the volume slider moves master gain | `Core/PipaString.swift`, `Core/PipaKitSynth.swift`, `Audio/AudioEngine.swift` |
 | Viewing audio | The viewing page has a bundled background-music track. It shares the audio session with the instrument but is not part of the instrument sound and is not published in the repository | `App/PipaSplatView.swift` |
 | Offline renderer | Command-line tool that verifies tuning across the whole range and writes the seven demo WAV pieces | `Renderer/main.swift` |
@@ -506,7 +506,7 @@ Each round below was driven by something the previous round could not do. The fi
 - The app could reach a stopped note two ways before: the fitted model shifted up by the number of frets, which is a rule rather than a measurement, and nothing else. There are now real notes for three positions on each string, and they can be played instead
 - The recordings came with the positions labelled low, middle and high on the neck. Measured against the open string they come out a fifth, an octave and two octaves above it, on every string alike, which puts them on the fifth, the twelfth and the twenty-fourth fret. Each recording sits a few cents above the equal-tempered pitch of its fret, the way a finger a little to one side of the fret does, so it is stretched onto the pitch the app names when it plays — the same treatment the fitted open strings already get
 - The recordings are played inside the app's own render loop rather than through a separate player, so the mix goes through one path and the master gain applies to them as it does to everything else. A note that is already ringing keeps the tone it was struck with
-- The setting is off by default. It is a comparison between two ways of reaching the same note, and the choice belongs to the player
+- The setting is on by default. It is a comparison between two ways of reaching the same note, and the choice belongs to the player
 - Reading the recordings takes long enough to be felt on the main thread — twelve recordings of eight seconds each, and every one of them has to be measured before it can be played at the right pitch. The reading now happens in the background as soon as the engine exists, so turning the setting on is instant
 - The measurement of a recorded note is done in the time domain over the lags that matter. A transform would be faster in principle and was tried first, but the version that came out chose the wrong peak on notes whose second partial is the loudest, and a wrong pitch here means every recorded note plays out of tune
 - Eight experimental loudness layers came with the same package and are not in the app. They are the synthesised note spectrally shaped towards the recordings rather than a recording, and they switch between three levels with no interpolation between them. Whether they are worth having has to be settled on a device, with headphones and with the speaker. The files are kept under `Recordings/VelocityCandidates/` and are not published. The measurement behind the three positions, the verification numbers and the rest of this integration are written up in [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
@@ -555,6 +555,11 @@ Each round below was driven by something the previous round could not do. The fi
 - Brightness is now a spectral tilt around 1 kHz, (f / 1000 Hz)^tilt with tilt = (value − 0.5) × 0.7, and the pluck-position control reweights each mode by the pick's node against the neutral spot 0.25 of the speaking length (|sin(kπp)| against the neutral value, capped at 2.5, RMS-normalised). Both are exactly the identity at neutral settings, so the default note is the fitted one
 - In the engine all 128 voices are built once on the main thread and stored per string and fret; a string holds one active fret and a strike at a new fret silences the previous note at once. Voices and layers are rendered on the audio thread with no allocation, lock or per-sample branching; the sympathetic resonators, bend retuning, the optional recorded stopped notes (now sitting over the 2.0.0 notes at the same three positions) and the waveguide fallback are kept
 - `Scripts/verify-kit-model.swift` was rewritten for the new engine and passes: package integrity, the four open-string peaks and attack ratios against the chain, 44.1 kHz, 8 s release, brightness, pluck position, 止音 and voice counting
+
+### v2.26 · Recorded notes on by default, no role labels (2026-12-20)
+
+- The recorded stopped notes now play by default. The 2.0.0 model already covers all 128 positions, so the switch is no longer a comparison between a model and a gap: it lets the real instrument answer for the three positions it was recorded at, and the fitted note answer everywhere else. The recordings load in the background, so the fitted note sounds first and the kernel is rebuilt the moment they arrive — no second tap, and no stale "still loading" notice once they are in
+- The two voices in the sound picker are now named plainly — 2.0 模态 and 波导模型. The "default" and "backup" role labels from v2.24 are gone; the order of preference has not changed, only the wording on the control
 
 ## Known Limitations / To Be Improved
 
@@ -682,7 +687,7 @@ Source code of a personal project; discussion and learning welcome.
 
 **按弦实录保留为可选项。**
 
-- v2.21–v2.23 接入的十二段按弦实录仍在:每弦三个把位——相五、品六(十二度)、品十八(两个八度)——在同一个渲染循环里播放,按重采样拉到 App 报的音高;每段管住离锚点五个半音以内的所有品,31 个按弦音位里 28 个因此由录音发声。开关默认关闭。v2.25 起这三个位置同时也是 2.0.0 模型的实测锚点、各带 final6 层,所以打开开关比较的是同一位置上的实录与拟合音,而不是给一条移调的空弦打补丁
+- v2.21–v2.23 接入的十二段按弦实录仍在:每弦三个把位——相五、品六(十二度)、品十八(两个八度)——在同一个渲染循环里播放,按重采样拉到 App 报的音高;每段管住离锚点五个半音以内的所有品,31 个按弦音位里 28 个因此由录音发声。开关默认打开。v2.25 起这三个位置同时也是 2.0.0 模型的实测锚点、各带 final6 层,所以这个开关比较的是同一位置上的实录与拟合音,而不是给一条移调的空弦打补丁
 - 波导仍留在 App 内作第二套模型,可在演奏设置里切换,参数包资源加载失败时由它接管。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ### 贡献 5 · 两套模型共用的那一层技法
@@ -739,7 +744,7 @@ flowchart TB
     end
     subgraph AUDIO ["音频渲染线程"]
         Q["SPSC 事件队列<br/>无锁、样本精度"]
-        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0,128 个拟合音位（默认）<br/>44 个锚点叠 final6 起音层<br/>按弦实录（可选,默认关）"]
+        M["PipaKitSynth<br/>ElectricPipaKit 2.0.0,128 个拟合音位<br/>44 个锚点叠 final6 起音层<br/>按弦实录（默认开）"]
         S1["PipaString × 4<br/>数字波导"]
         B["PipaBody<br/>低频搁架 + 五个 peaking 共振"]
         G["总增益"]
@@ -762,7 +767,7 @@ flowchart TB
 | 事件队列 | 无锁 SPSC 环形缓冲,样本精度调度 | `Audio/PipaAudioCore.swift` |
 | 音源 | 两套模型实现同一个接口,启动时选一套 | `Core/PipaSoundEngine.swift` |
 | 模态模型 | ElectricPipaKit 2.0.0：128 个音位（44 实测、80 插值、4 外推），每音 17 到 30 路正弦模态；44 个实测锚点叠 final6 的 3 s 起音残差层；同情共振器经琴码耦合受激 | `Core/PipaKitModel.swift`、`Core/PipaKitVoice.swift`、`Core/PipaKitSynth.swift`、`Core/KitResources/` |
-| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;默认关闭,在演奏设置里打开,且只在模态模型下可用 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
+| 按弦实录 | 每根弦三个实测把位,原样播在自己的渲染循环里,再拉回 App 报的音高;默认打开,可在演奏设置里关掉,且只在模态模型下可用 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift`、`Core/RecordedNotes/` |
 | 弦模型 | 数字波导、环路低通、全通分数延迟 | `Core/PipaString.swift` |
 | 琴体 | 低频搁架加五个 peaking 共振、Commuted Synthesis | `Core/PipaBody.swift` |
 | 四弦引擎 | 分弦音色梯度、同情共振耦合、技法调度 | `Core/PipaSynth.swift` |
@@ -775,7 +780,7 @@ flowchart TB
 | 观琴页 | 用自己琴的三维高斯泼溅重建,可旋转、可缩放,查看器自包含在 App 内。正、背、侧三面共 11 个部位,每个配一段讲工艺与文化的中英介绍;点亮后先出部位名称,再点名称展开介绍。早期只用两张照片的投影视图留作更轻的备用路径 | `App/PipaSplatView.swift`、`App/Pipa3DBrowseView.swift`、`App/PipaPartAnnotations.swift` |
 | 演奏琴面 | 2D 照片指板,四根带垂度的弦、六相二十五品;弦附近任意位置按下发最近音位,横划四弦扫弦 | `App/FretboardView.swift`、`App/PipaGeometry.swift` |
 | 技法按钮 | 拂弦、扫弦、轮指、弹挑、止音,全部走样本精度事件队列。连续模式让轮指与弹挑一直演奏,点琴弦或音位就换弦换品;音位面板用于高把位精确演奏 | `App/PipaView.swift`、`Audio/PipaAudioCore.swift` |
-| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是放拟合出的那个音。默认关闭,在演奏设置里打开;空弦和其余音位仍走 2.0.0 音色,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
+| 按弦实录 | 每根弦三个把位是从自己琴上录下来量出来的,按到那三品时原样播,而不是放拟合出的那个音。默认打开,可在演奏设置里关掉;空弦和其余音位仍走 2.0.0 音色,所以同一个音的两种走法可以并排比 | `Core/PipaRecordedNotes.swift`、`Core/PipaRecordedPlayer.swift` |
 | 音色与音量 | 波导上明暗滑块移动四弦环路低通;模态模型上改成把各模态权重绕 1 kHz 倾斜,即 (f / 1000 Hz)^tilt,拨弦位置滑块按拨片节点重新加权各模态。两者都从下一次拨弦生效。音量滑块移动总增益 | `Core/PipaString.swift`、`Core/PipaKitSynth.swift`、`Audio/AudioEngine.swift` |
 | 观琴页音频 | 观琴页有一段随包附带的背景音乐,与乐器共用音频会话,但不属于乐器发声,也不随仓库发布 | `App/PipaSplatView.swift` |
 | 离线渲染器 | 命令行工具,做全音域音准校验并写出 7 段演示 WAV | `Renderer/main.swift` |
@@ -1078,7 +1083,7 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 以前 App 到达按弦音只有一条路：把拟合好的模态模型按品数移调。那是规则，不是测量。现在每根弦有三个把位的实琴录音，可以换过来用
 - 录音里的把位标着低、中、高。对着空弦量下来，四根弦一致地分别是高五度、高八度、高两个八度，也就是第 5、12、24 个音位，在 App 里叫相五、品六、品十八。每段录音都比它那个品位的等律音高略高——手指落得稍偏就是这个样子——所以播放时会被拉回 App 报的那个音高，这跟拟合的空弦本来就在用的处理是一样的
 - 录音是在 App 自己的渲染循环里播的，不另开一路播放器：混音只走一条路，总增益对它们跟对别的声音一样。已经响着的音不会被改掉
-- 这个开关默认是关的。它是同一个音的两种到达方式的比较，该选哪个是演奏者的事
+- 这个开关默认是开的。它是同一个音的两种到达方式的比较，该选哪个是演奏者的事
 - 读这些录音要花的时间在主线程上是能感觉到的：十二段各八秒，每一段都得先量出音高才能按对的音高播。所以读取改到后台，在引擎建好的时候就开始，开关一拨就生效
 - 录音的音高测量放在时域里做，只算用得上的那些滞后量。用变换原则上更快，先试过，但出来的版本在「二次分音最响」的音上会选错峰，而这里音高错了，每一个实录都会走音
 - 同一个包里另附的八段力度候选没进 App。它们是把合成音往录音的频谱上塑形的结果，不是录音，而且是三档硬切、档间没有插值。值不值得用，得在真机上拿耳机和扬声器都比过才算数。文件留在 `Recordings/VelocityCandidates/`，不随仓库发布。这次整合的来龙去脉、把位的测量依据和验证数据，记在 [`INTEGRATION_2026-12-10.md`](INTEGRATION_2026-12-10.md)
@@ -1127,6 +1132,11 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 明暗改成绕 1 kHz 的频谱倾斜:(f / 1000 Hz)^tilt,tilt = (值 − 0.5) × 0.7;拨弦位置按拨片节点相对有效弦长 0.25 处的中性位置重新加权(|sin(kπp)| 对中性值,上限 2.5,再做 RMS 归一)。两者在中性设置下都恰好是恒等变换,默认发出来的就是拟合音
 - 引擎里 128 个声部在主线程一次建好,按弦号与品号存放;每根弦只有一个活动品,拨到新品时前一个音立即止住。声部与残差层在音频线程渲染,零分配、无锁、无逐采样分支;同情共振器、推拉音的重新定音、可选按弦实录(如今叠在同三个位置的 2.0.0 音之上)与波导兜底都保留
 - `Scripts/verify-kit-model.swift` 为新引擎重写并通过:参数包完整性、四空弦峰值与起音比例对 final6 链、44.1 kHz、8 s 释放、明暗、拨弦位置、止音与发声计数
+
+### v2.26 · 按弦实录默认打开、去掉角色标注（2026-12-20）
+
+- 按弦实录现在默认播放。2.0.0 模型已经覆盖全部 128 个音位,所以这个开关不再是「有模型」和「有空缺」之间的比较:它让实琴在那三个录过的位置上发声,其余音位仍由拟合音发声。录音在后台读取,因此先听到拟合音,录音一到就重建内核,不用再点一次,录好之后也不会留下「还在读取」的旧提示
+- 声音选择里的两套音色现在只写名字——2.0 模态与波导模型。v2.24 加的「默认」「备用」角色标注去掉了;先后关系没变,只是控件上不再写这些字
 
 ## 已知限制 / 待改进
 
