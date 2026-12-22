@@ -26,11 +26,19 @@ final class PipaKitSynth: PipaSoundEngine {
         .low: 5, .mid: 12, .high: 24
     ]
 
-    static let recordedAnchors: [(fret: Int, position: PipaRecordedNotes.Position)] = [
-        (5, .low), (12, .mid), (24, .high)
+    /// Each recorded position and how many semitones either side of its anchor
+    /// the recording covers. The middle position reaches six semitones so that
+    /// fret 18 (pin 12) is covered: it sits exactly between the middle and high
+    /// anchors and was the only stopped position that fell into the gap and
+    /// dropped back to the fitted model. Six semitones is still within the
+    /// stretch the recording was measured to tolerate; the high anchor stays
+    /// at five so the top of the range is not pulled in.
+    static let recordedAnchors: [(fret: Int, position: PipaRecordedNotes.Position, coverage: Int)] = [
+        (5, .low, 5), (12, .mid, 6), (24, .high, 5)
     ]
 
-    /// How many semitones either side of a recorded anchor its recording covers.
+    /// Default coverage for a recorded anchor. Kept for callers that reason
+    /// about the recording layout; the anchors above carry their own reach.
     static let recordedCoverage = 5
 
     private var recordedNotes: PipaRecordedNotes?
@@ -130,7 +138,7 @@ final class PipaKitSynth: PipaSoundEngine {
         var best: (position: PipaRecordedNotes.Position, distance: Int)?
         for anchor in Self.recordedAnchors {
             let distance = abs(anchor.fret - fret)
-            guard distance <= Self.recordedCoverage else { continue }
+            guard distance <= anchor.coverage else { continue }
             if best == nil || distance < best!.distance {
                 best = (anchor.position, distance)
             }

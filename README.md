@@ -561,6 +561,11 @@ Each round below was driven by something the previous round could not do. The fi
 - The recorded stopped notes now play by default. The 2.0.0 model already covers all 128 positions, so the switch is no longer a comparison between a model and a gap: it lets the real instrument answer for the three positions it was recorded at, and the fitted note answer everywhere else. The recordings load in the background, so the fitted note sounds first and the kernel is rebuilt the moment they arrive — no second tap, and no stale "still loading" notice once they are in
 - The two voices in the sound picker are now named plainly — 2.0 模态 and 波导模型. The "default" and "backup" role labels from v2.24 are gone; the order of preference has not changed, only the wording on the control
 
+### v2.27 · Pin 12 finds its recording, and the recorder hum is filtered (2026-12-22)
+
+- Pin 12 was the one stopped position that fell between two recorded anchors. The middle take reached as far as fret 17 and the high take began at fret 19, so fret 18 alone fell back to the fitted model while its neighbours played the real instrument. I widened the middle take to six semitones so pin 12 plays the recording too. All four strings now climb cleanly from pin 11 through pin 12 to pin 13, and the top of the range is untouched.
+- The takes carry a steady hum near 48.8 Hz from the recorder. It sat under the note but came through in the tail as a small electrical buzz, in both the recorded notes and the final6 residual. A fourth-order high-pass at 100 Hz now runs over each buffer once, forward and back, at load time and off the audio thread. It takes the hum band down by about 20 dB and leaves every note's fundamental alone; the lowest stopped note loses under half a decibel. There is no phase shift to move the attack, and nothing new runs while playing.
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
@@ -1137,6 +1142,11 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 
 - 按弦实录现在默认播放。2.0.0 模型已经覆盖全部 128 个音位,所以这个开关不再是「有模型」和「有空缺」之间的比较:它让实琴在那三个录过的位置上发声,其余音位仍由拟合音发声。录音在后台读取,因此先听到拟合音,录音一到就重建内核,不用再点一次,录好之后也不会留下「还在读取」的旧提示
 - 声音选择里的两套音色现在只写名字——2.0 模态与波导模型。v2.24 加的「默认」「备用」角色标注去掉了;先后关系没变,只是控件上不再写这些字
+
+### v2.27 · 品12接上实录,录音的嗡声滤掉（2026-12-22）
+
+- 品12原先是整个音域里唯一夹在两段实录之间的把位。中把位的录音只管到 fret 17,高把位从 fret 19 起,于是 fret 18 一个音掉回拟合模型,旁边的音却都是实琴在响。我把中把位的覆盖扩到六个半音,品12现在也走实录。四根弦的品11、品12、品13都逐级上行,高把位没有受影响
+- 录音里有一段来自设备的 48.8 Hz 嗡声。它在音下面听不出来,尾音里却露出来变成一点电流声,按弦实录和 final6 残差层里都有。现在每段音频在加载时、离开音频线程的情况下,过一遍 100 Hz 的四阶高通,前后各走一次。嗡声频段降了约 20 dB,每个音的基频基本不动,最低的按弦音损失不到半分贝。起音没有被搬位,播放时也没有新增计算
 
 ## 已知限制 / 待改进
 

@@ -196,8 +196,12 @@ struct PipaKitModel {
                 if Int16(littleEndian: 1) != 1 {
                     for index in samples.indices { samples[index] = Int16(littleEndian: samples[index]) }
                 }
+                // The take's mains hum sits in this residual too. Strip it
+                // once at load time, off the audio thread; the peak scale
+                // stays valid because the hum is small relative to the peak.
+                let cleanSamples = PipaHumFilter.removeHum(samples)
                 let index = kitString * fretsPerString + fret
-                attackByIndex[index] = AttackLayer(samples: samples, scale: entry.scale,
+                attackByIndex[index] = AttackLayer(samples: cleanSamples, scale: entry.scale,
                                                    source: entry.source, donor: entry.donor,
                                                    sourceF0: entry.sourceF0,
                                                    modelF0: entry.modelF0, ratio: entry.ratio)

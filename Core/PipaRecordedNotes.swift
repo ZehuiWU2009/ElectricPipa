@@ -278,8 +278,13 @@ final class PipaRecordedNotes: @unchecked Sendable {
                                                                  format: format)
             }
         }
-        let frequency = Self.measureFrequency(output, sampleRate: Self.sampleRate)
-        return RecordedNote(samples: output, frequency: frequency)
+        // The take carries a steady mains hum that is inaudible under the
+        // note but reads as a small buzz in the tail. Strip it once here,
+        // off the audio thread, before measuring the pitch and before the
+        // samples are ever played.
+        let clean = PipaHumFilter.removeHumInterleaved(output, channels: Int(channels))
+        let frequency = Self.measureFrequency(clean, sampleRate: Self.sampleRate)
+        return RecordedNote(samples: clean, frequency: frequency)
     }
 
     /// The pitch of a recorded note, from its own autocorrelation.
