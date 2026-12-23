@@ -577,6 +577,12 @@ Each round below was driven by something the previous round could not do. The fi
 - The reference level table used by `Scripts/export_stage3_notes.py` had its four string rows shifted by one. The Swift probe that produced it labelled app strings 0–3 as s3 down to s0 instead of s4 down to s1, and the rows were copied into the table under that wrong label. All 44 recordings were therefore levelled against another string's target, with the largest mismatch on the second string at fret 27, which came out about 7.5 dB quieter than its neighbours and made the upper frets of that string drop away.
 - I re-measured the 44 reference levels by rendering the real 2.0.0 engine in Swift with the string labels corrected, rewrote the table, and re-exported all 44 WAV files and the manifest. Every note now sits within 0.89 dB of its intended level, median −0.33 dB, with no clipping limiter hit. The second string at fret 27 gains about 10 dB in the tail and the first string at the same fret loses its excess level. The model itself is unchanged; only the offline export table and the bundled recordings were rebuilt.
 
+### v2.30 · Clean up three upper-fret takes (2026-12-24)
+
+- The third string at fret 27 was quiet because its reference level in `MODEL_RMS` came out as 0.0092, an outlier from the 2.0.0 fit at that anchor (SNR 4.6, fundamental share below threshold), about 8.5 dB below its neighbours at fret 24 and fret 30. It pulled a healthy take down to 0.358×. Replacing that one entry with 0.0255, interpolated between the two neighbours, brings the note back to 0.0493 attack RMS with a 0.433 peak, in line with the two adjacent frets.
+- The take selection used to score only pitch error and 2–10 kHz tail noise, which let two flawed takes through. The second string at fret 18 had strong non-harmonic resonances at 541 / 809 / 1349 / 1622 Hz, about 10 dB above the other takes; it now uses take 1, where only the fundamental and its harmonics remain. The first string at fret 27 carried sub-100 Hz rumble at −76.4 dBFS in take 2 and a late spike in take 3; it now uses take 1, with seven narrow room-mode notches, a second 100 Hz high-pass and an early tail fade applied to that file alone.
+- The exporter now also measures sub-100 Hz rumble and tail noise at several points in the decay, and records `rumbleDb` in the manifest. Only `s2_f18.wav`, `s3_f27.wav` and `s4_f27.wav` changed; the other 41 recordings are byte-identical to v2.29. Source comments across the project were translated to English.
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The recorded voice covers eleven frets per string; the notes between them are played from the nearest recording with a small pitch correction, not from their own take
@@ -1169,6 +1175,12 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 
 - `Scripts/export_stage3_notes.py` 里的参考电平表四行弦号错开了一位。当初测这张表的 Swift 探针把 App 弦号 0–3 标成 s3 到 s0,而正确写法是 s4 到 s1,抄表时便按错标签落了行。于是 44 段录音全部拿别的弦的目标电平校平,其中二弦 fret 27 偏差最大,尾音比邻居低约 7.5 dB,高把位一路掉下去
 - 用修正弦号后的 Swift 探针重新渲染 2.0.0 真引擎,测得 44 个准确参考电平,重写表格后重导全部 44 段 WAV 与清单。每段起音后的电平与目标偏差不超过 0.89 dB,中位 −0.33 dB,没有触发限幅。二弦 fret 27 尾音回升约 10 dB,一弦同一位置多余的音量被压回。模型本身没动,只重建了离线校平表与包内录音
+
+### v2.30 · 清理三处高把位录音（2026-12-24）
+
+- 三弦 fret 27 偏轻,是因为 `MODEL_RMS` 里这一格的目标值 0.0092 来自 2.0.0 模型在该锚点的失真拟合(信噪比 4.6、基频占比不合格),比相邻的 fret 24 与 fret 30 低约 8.5 dB,把一条原本正常的录音压到 0.358 倍。改用相邻两格插值的 0.0255 后,起音电平回到 0.0493、峰值 0.433,与上下两品持平
+- 原先选 take 只看音准和 2–10 kHz 尾段底噪,放过了两条有问题的录音。二弦 fret 18 的 take 3 在 541 / 809 / 1349 / 1622 Hz 有很强的非谐波共振峰,比另外两遍高约 10 dB,现改 take 1,只剩基频与谐波。一弦 fret 27 的 take 2 带 100 Hz 以下的低频隆隆声(−76.4 dBFS),take 3 尾段有突刺,现改 take 1,并只对这一条加七道窄带房间驻波陷波、第二级 100 Hz 高通和提前淡出
+- 导出脚本现在也量 100 Hz 以下的隆隆声,并在衰减的多个时刻取尾噪,清单增加 `rumbleDb` 字段。44 段里只有 `s2_f18.wav`、`s3_f27.wav`、`s4_f27.wav` 变化,其余 41 段与 v2.29 逐字节一致。工程源码注释统一改成英文
 
 ## 已知限制 / 待改进
 

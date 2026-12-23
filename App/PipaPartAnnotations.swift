@@ -3,28 +3,28 @@
 import Foundation
 import CoreGraphics
 
-/// 观琴页的语义层。
+/// The semantic layer of the viewing page.
 ///
-/// 三维资产只负责外观，不参与命中判定。每处可点部位在这里有稳定的 ID、
-/// 中英介绍和一个锚点；命中区域用参考像素定义，和 Pipa3DGeometry 共用
-/// 同一套坐标。相机只负责把触点 unproject 回乐器空间，本文件不关心相机。
+/// The 3D asset handles appearance only and takes no part in hit testing. Each tappable part has a stable ID,
+/// bilingual notes and an anchor here; hit regions are defined in reference pixels and share one coordinate system with Pipa3DGeometry.
+/// The camera only unprojects a touch back into instrument space; this file knows nothing about the camera.
 ///
-/// 坐标沿用 Pipa3DGeometry 的 506 x 1557 参考图像素：
-///   y = 0 琴头顶端，y = 1557 琴身底端，山口 y = 268，覆手 y = 1441。
-/// 正面与背面共用同一套 x/y，靠 z 区分；侧面锚点落在侧板厚度的一半处。
+/// Coordinates follow Pipa3DGeometry's 506 × 1557 reference image pixels:
+/// y = 0 at the top of the head, y = 1557 at the bottom of the body, nut y = 268, bridge y = 1441.
+/// Front and back share the same x/y and differ only in z; side anchors sit at half the rib thickness.
 ///
-/// 只依赖 Foundation 和 CoreGraphics，可和 Pipa3DGeometry.swift 一起单独
-/// typecheck，不需要 SwiftUI 或 AudioEngine。
+/// Depends only on Foundation and CoreGraphics, so it can be typechecked alongside Pipa3DGeometry.swift
+/// without SwiftUI or AudioEngine.
 
-/// 观琴页把可转的视角归成三面。热点、命中与部位列表都按面过滤，
-/// 避免正面的琴头在背面也被点到。
+/// The viewing page groups rotatable views into three faces. Hotspots, hit testing and the part list are all filtered by face,
+/// so the head on the front cannot be tapped while looking at the back.
 enum PipaViewFace {
     case front
     case back
     case side
 
-    /// 把绕竖轴的转角归成三面。阈值落在热点换面的中间位置，
-    /// 小幅摆动不会让热点反复跳动。
+    /// Bucket the rotation about the vertical axis into three faces. Thresholds fall between the faces where hotspots switch,
+    /// so small wobble does not make hotspots jump back and forth.
     static func fromYaw(_ yaw: Double) -> PipaViewFace {
         let a = abs(yaw)
         if a < 55 * .pi / 180 { return .front }
@@ -33,8 +33,8 @@ enum PipaViewFace {
     }
 }
 
-/// 只保留三面真正看得见、值得讲的部位。rawValue 是持久化 key，
-/// 写进书签或本地化表时不要改。
+/// Keep only the parts genuinely visible and worth describing on each face. rawValue is the persistence key —
+/// do not change it when writing bookmarks or localisation tables.
 enum PipaPart: String, CaseIterable, Identifiable {
     case head
     case pegs
@@ -52,25 +52,25 @@ enum PipaPart: String, CaseIterable, Identifiable {
 
 struct PipaPartInfo {
     let part: PipaPart
-    /// 该部位归属的观察面。弦轴正反两面都能看到，因此有两条记录。
+    /// Which viewing face this part belongs to. Tuning pegs are visible on both front and back, so they have two entries.
     let face: PipaViewFace
     let zhName: String
     let enName: String
     let zhDetail: String
     let enDetail: String
-    /// 介绍卡片引线指向的位置，参考像素坐标。
+    /// Where the intro card's leader line points, in reference pixels.
     let anchorPixel: CGPoint
-    /// 锚点在乐器空间的深度，正面为 0，背面为 -bodyThickness。
+    /// Anchor depth in instrument space: 0 on the front, -bodyThickness on the back.
     let anchorZ: Double
 }
 
 enum PipaPartAnnotations {
 
-    // MARK: - 介绍数据
+    // MARK: - Introduction Data
 
-    /// 正面七处、背面三处、侧面一处。弦轴两面各一条，文案各自对应所见。
+    /// Seven parts on the front, three on the back, one on the side. Tuning pegs have an entry on each face, with copy matching what is seen.
     static let all: [PipaPartInfo] = [
-        // MARK: 正面
+        // MARK: Front
         PipaPartInfo(
             part: .head, face: .front, zhName: "琴头", enName: "Head",
             zhDetail: "琴头多做成形如祥云的如意头，取如意吉祥之意，也承托四根弦轴。燕尾头、凤尾头、龙头等形制亦见于传统琵琶。",
@@ -113,14 +113,14 @@ enum PipaPartAnnotations {
             enDetail: "The bridge sits low on the soundboard, carrying the strings and passing their vibration into the wood. It is here that the first notes of Pipa Xing are struck.",
             anchorPixel: CGPoint(x: 247, y: 1441), anchorZ: 0),
 
-        // MARK: 背面
+        // MARK: Back
         PipaPartInfo(
             part: .pegs, face: .back, zhName: "弦轴", enName: "Tuning pegs",
             zhDetail: "从背面可见四根弦轴左右各二，穿过琴头咬住弦孔。传统做法不靠金属螺杆，而用木轴的锥度自锁，调准后不易走音。",
             enDetail: "From behind, four pegs pass through the head in two pairs. Traditional pegs lock by their taper rather than by a screw, holding the tuning once it is set.",
-            // 背面照片贴时做了水平翻转：照片左侧的轴（像素 x≈140）显示到
-            // 参考系 x≈506-140=366，正是背面视角的左上轴。取 350 以落在
-            // 弦轴语义命中区内（离中轴 103，在 40...118 之间）。
+            // The back photo is flipped horizontally when mapped: a peg on the photo's left (pixel x≈140) appears at
+            // reference x≈506-140=366, the upper-left peg of the back view. Use 350 to land inside the peg's semantic hit region
+            // (103 from the centre line, within 40...118).
             anchorPixel: CGPoint(x: 350, y: 200), anchorZ: -Pipa3DGeometry.bodyThickness),
 
         PipaPartInfo(
@@ -135,7 +135,7 @@ enum PipaPartAnnotations {
             enDetail: "Cut from a single piece of dense hardwood, the back is hollowed into a half-gourd and joined to the soundboard. Its flowing grain helps give the Pipa its warm tone.",
             anchorPixel: CGPoint(x: 247, y: 1120), anchorZ: -Pipa3DGeometry.bodyThickness),
 
-        // MARK: 侧面
+        // MARK: Side
         PipaPartInfo(
             part: .body, face: .side, zhName: "琴腹", enName: "Body",
             zhDetail: "琴腹由面板、背板与侧板围成梨形共鸣腔，侧板厚约数厘米，让音量与余韵得以生长。古人称琴身为半瓢，指的正是这中空如瓢的形制。",
@@ -143,7 +143,7 @@ enum PipaPartAnnotations {
             anchorPixel: CGPoint(x: 247, y: 1120), anchorZ: -Pipa3DGeometry.bodyThickness / 2)
     ]
 
-    /// 弦轴正反各一条，不能用 uniqueKeysWithValues 直接建字典。
+    /// Tuning pegs have one entry on each face, so uniqueKeysWithValues cannot build the dictionary directly.
     private static func firstEntry(for part: PipaPart, on face: PipaViewFace? = nil)
         -> PipaPartInfo? {
         if let face {
@@ -157,7 +157,7 @@ enum PipaPartAnnotations {
             ?? firstEntry(for: part)!
     }
 
-    /// 当前观察面上的全部可点部位，顺序即介绍卡横条顺序。
+    /// All tappable parts on the current face, in the order of the intro-card bar.
     static func entries(on face: PipaViewFace) -> [PipaPartInfo] {
         all.filter { $0.face == face }
     }
@@ -166,7 +166,7 @@ enum PipaPartAnnotations {
         entries(on: face).map(\.part)
     }
 
-    /// 介绍卡片锚点转成本地 3D 坐标，和 Pipa3DGeometry 的乐器空间一致。
+    /// Convert the intro card's anchor to local 3D coordinates, matching Pipa3DGeometry's instrument space.
     static func anchorLocal(_ part: PipaPart, face: PipaViewFace) -> Pipa3DPoint {
         let e = info(part, face: face)
         return Pipa3DGeometry.local(xPixel: e.anchorPixel.x,
@@ -174,10 +174,10 @@ enum PipaPartAnnotations {
                                     z: e.anchorZ)
     }
 
-    // MARK: - 语义命中
+    // MARK: - Semantic Hit Testing
 
-    /// 按面解析乐器空间的参考像素坐标。正面七处、背面三处、侧面一处，
-    /// 已删去的部位不会再被命中到。
+    /// Resolve reference-pixel coordinates in instrument space by face. Seven parts on the front, three on the back, one on the side;
+    /// removed parts are no longer hit.
     static func hit(x: Double, y: Double, face: PipaViewFace) -> PipaPart? {
         switch face {
         case .front: return hitFront(x: x, y: y)
@@ -219,19 +219,19 @@ enum PipaPartAnnotations {
         return .body
     }
 
-    // MARK: - 小部位区域
+    // MARK: - Small Part Regions
 
-    /// 四个弦轴分布在琴头两侧，y 约 92 至 228，离中轴 40 至 118 像素。
+    /// Four tuning pegs on either side of the head, y about 92 to 228, 40 to 118 pixels from the centre line.
     private static func hitPegs(x: Double, y: Double) -> Bool {
         guard y >= 92, y <= 228 else { return false }
         let d = abs(x - 247)
         return d >= 40 && d <= 118
     }
 
-    /// 琴头顶端的参考像素下界。
+    /// Lower reference-pixel bound of the head top.
     private static let headTop: Double = 40
 
-    /// stopRows 的 1 至 6 项是六个相，7 至 30 项是二十四个品。
+    /// Entries 1–6 of stopRows are the six xiang, entries 7–30 are the twenty-four pin frets.
     private static func hitXiang(x: Double, y: Double) -> Bool {
         guard abs(x - 247) <= 52 else { return false }
         return (1...6).contains { abs(y - Pipa3DGeometry.stopRows[$0]) < 8 }

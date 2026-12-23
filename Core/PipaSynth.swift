@@ -396,11 +396,11 @@ final class PipaSynth: PipaSoundEngine {
         }
     }
 
-    /// Wheel (轮指): the five fingers thrown in turn — index, middle, ring,
+    /// Wheel (roll): the five fingers thrown in turn — index, middle, ring,
     /// little, thumb — repeating on one string at a fixed density for a
     /// number of cycles, so one cycle of the wheel is five plucks with the
     /// accent on the first. Each finger strikes at its own spot and its own
-    /// weight, which is what separates a wheel from tan-tiao (弹挑).
+    /// weight, which is what separates a wheel from tan-tiao (pluck-flick).
     ///
     /// A passage is counted in cycles rather than seconds: five cycles are
     /// twenty-five plucks and take 25 / rate seconds. For a wheel that goes on
@@ -509,12 +509,12 @@ struct SympatheticString {
     }
 }
 
-/// The five fingers of the right hand in the order a wheel (轮指) throws
+/// The five fingers of the right hand in the order a wheel (roll) throws
 /// them: index, middle, ring, little, thumb.
 ///
 /// A real wheel is five strokes in a cycle, not four. Modelling it as four
 /// throws makes the accent recur every four plucks, which the ear groups as
-/// 2 + 2 pairs — exactly the two-against-two feel of tan-tiao (弹挑). Five
+/// 2 + 2 pairs — exactly the two-against-two feel of pluck-flick (tan-tiao). Five
 /// per cycle, with the thumb answering against the grain, is what a wheel
 /// sounds like.
 enum WheelFinger: CaseIterable {

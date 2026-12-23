@@ -3,16 +3,17 @@
 
 Stage 3 (ZOOM0041-0046, 2026-12-16) holds 44 measured positions (11 frets x
 4 strings) with 3 takes each. Every position gets one take, chosen by pitch
-accuracy and tail noise. The files are cut to 4.3 s around the attack, cleaned
-of mains hum and tail hiss off line, and levelled to the 2.0.0 model at the
-same position so the model/recorded seam has no loudness step.
+accuracy, tail noise and low-frequency rumble. The files are cut to 4.3 s
+around the attack, cleaned of mains hum and tail hiss off line, and levelled
+to the 2.0.0 model at the same position so the model/recorded seam has no
+loudness step.
 """
 import json
 import math
 import os
 import struct
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, iirnotch, sosfilt, sosfiltfilt, tf2sos
 
 
 def read_wav24(path):
@@ -60,7 +61,10 @@ OPEN_MIDI = {'s4': 45, 's3': 50, 's2': 52, 's1': 57}
 # app string 0..3 as s3..s0 instead of s4..s1.
 MODEL_RMS = {
     's4': [0.0198, 0.0218, 0.0219, 0.0257, 0.0207, 0.0275, 0.0211, 0.0248, 0.0186, 0.0230, 0.0263],
-    's3': [0.0197, 0.0183, 0.0180, 0.0248, 0.0172, 0.0227, 0.0227, 0.0208, 0.0243, 0.0092, 0.0268],
+    # The 2.0.0 fit at s3 pin21 (fret 27) has an SNR of 4.6 and fails the
+    # fundamental-share check, so its 0.0092 target is replaced by the
+    # interpolation between the two neighbouring anchors 0.0243 and 0.0268.
+    's3': [0.0197, 0.0183, 0.0180, 0.0248, 0.0172, 0.0227, 0.0227, 0.0208, 0.0243, 0.0255, 0.0268],
     's2': [0.0181, 0.0168, 0.0233, 0.0181, 0.0194, 0.0253, 0.0183, 0.0223, 0.0210, 0.0344, 0.0267],
     's1': [0.0200, 0.0168, 0.0195, 0.0232, 0.0189, 0.0234, 0.0288, 0.0231, 0.0215, 0.0127, 0.0152],
 }
@@ -69,6 +73,20 @@ MODEL_RMS = {
 # then a 4 kHz 2nd-order zero-phase low-pass blended in from 0.5 s to 1.5 s.
 HUM_SOS = butter(4, 100, fs=SR, btype='highpass', output='sos')
 HISS_SOS = butter(2, 4000, fs=SR, btype='lowpass', output='sos')
+RUMBLE_SOS = butter(4, 100, fs=SR, btype='lowpass', output='sos')
+
+# Two positions need a specific take that the automatic score misses:
+# s2 pin12 take 3 has strong off-harmonic resonances at 541/809/1349/1622 Hz,
+# while take 1 has a clean harmonic series. s4 pin21 take 1 has no sub-100 Hz
+# rumble and no late burst, whereas take 2 has rumble and take 3 has a burst
+# at 4.0 s (its raw tail noise misqualified it in the earlier score).
+TAKE_OVERRIDES = {('s2', 18): 1, ('s4', 27): 1}
+
+# Stationary room modes that show up in the s4 pin21 sustain. The string's
+# fundamental there is weak, so these off-harmonic modes dominate the tail and
+# read as a buzz. All of them sit well away from the 523.3 Hz harmonics, so
+# narrow zero-phase notches remove them without touching the note itself.
+ROOM_NOTCHES = {'s4_f27.wav': (133.6, 440.9, 496.0, 588.7, 660.3, 1104.9, 1158.3)}
 
 
 def stage3_files():
@@ -120,12 +138,36 @@ def tail_noise(x, sr=SR, t=3.0):
     return 20 * np.log10(np.sqrt(np.mean(S[m] ** 2)) + 1e-12)
 
 
+def rumble_db(x, sr=SR):
+    """Sub-100 Hz RMS over the sustained part, after the hum filter."""
+    seg = x[int(0.5 * sr):int(3.5 * sr)]
+    low = sosfilt(RUMBLE_SOS, seg)
+    return 20 * np.log10(float(np.sqrt(np.mean(low ** 2))) + 1e-9)
+
+
 def clean_channel(x):
     y = sosfiltfilt(HUM_SOS, x)
     lp = sosfiltfilt(HISS_SOS, y)
     a, b = int(0.5 * SR), int(1.5 * SR)
     t = np.concatenate([np.zeros(a), np.linspace(0, 1, b - a), np.ones(max(0, len(y) - b))])[:len(y)]
     return y * (1 - t) + lp * t
+
+
+def remove_room_modes(x, freqs, q=30.0):
+    """Notch stationary room modes with zero-phase narrow filters."""
+    y = x
+    for fq in freqs:
+        b, a = iirnotch(fq, q, fs=SR)
+        y = sosfiltfilt(tf2sos(b, a), y)
+    return y
+
+
+def fade_tail(x, start=1.5, end=2.6):
+    """Fade out an inaudible tail so its stationary hiss does not linger."""
+    a, b = int(start * SR), int(end * SR)
+    t = np.concatenate([np.zeros(a), np.linspace(0, 1, b - a),
+                        np.ones(max(0, len(x) - b))])[:len(x)]
+    return x * (1 - t)
 
 
 def write_wav16(path, stereo):
@@ -160,16 +202,41 @@ def main():
                 hz = measure_hz(x, target, sr)
                 cents = 1200 * math.log2(hz / target)
                 noise = tail_noise(x, sr)
-                # Penalise noisy takes beyond -55 dBFS and pitch error.
-                score = abs(cents) + 3.0 * max(0.0, noise + 55.0)
-                scored.append((score, f, cents, hz, noise))
+                # Penalise noisy takes beyond -55 dBFS, pitch error, and
+                # sub-100 Hz rumble above -80 dBFS after the hum filter.
+                # Tail noise alone misses handling rumble, which the level
+                # trim can amplify into an audible low roar.
+                a, b = int(0.25 * sr), int(4.55 * sr)
+                cut = ch[:, a:b]
+                cleaned_cand = np.stack([clean_channel(cut[0]), clean_channel(cut[1])])
+                low = rumble_db(cleaned_cand.mean(0), sr)
+                score = (abs(cents) + 3.0 * max(0.0, noise + 55.0)
+                         + 1.5 * max(0.0, low + 80.0))
+                scored.append((score, f, cents, hz, noise, low))
             scored.sort(key=lambda r: r[0])
-            _, best, cents, hz, noise = scored[0]
+            _, best, cents, hz, noise, low = scored[0]
+            override = TAKE_OVERRIDES.get((label, fret))
+            if override is not None:
+                for row in scored:
+                    if row[1]['take'] == override:
+                        _, best, cents, hz, noise, low = row
+                        break
+            outname = '%s_f%02d.wav' % (label, fret)
             ch, sr = read_wav24(best['_path'])
             # Cut 0.25 s .. 4.55 s: 0.05 s before the 0.3 s attack plus 4 s of note.
             a, b = int(0.25 * sr), int(4.55 * sr)
             cut = ch[:, a:b]
             cleaned = np.stack([clean_channel(cut[0]), clean_channel(cut[1])])
+            if outname in ROOM_NOTCHES:
+                modes = ROOM_NOTCHES[outname]
+                fixed = []
+                for channel in cleaned:
+                    # A second hum pass removes the residual low roar without
+                    # touching the 523 Hz fundamental.
+                    channel = sosfiltfilt(HUM_SOS, channel)
+                    channel = remove_room_modes(channel, modes)
+                    fixed.append(fade_tail(channel))
+                cleaned = np.stack(fixed)
             # Level against the 2.0 model at the same position, over 0.05-0.55 s.
             seg = cleaned[:, int(0.05 * sr):int(0.55 * sr)]
             rms = float(np.sqrt(np.mean(seg ** 2)))
@@ -180,7 +247,6 @@ def main():
             trim = float(np.clip(model_rms / max(rms, 1e-6), 0.25, 8.0))
             cleaned *= trim
             app_string = {'s4': 0, 's3': 1, 's2': 2, 's1': 3}[label]
-            outname = '%s_f%02d.wav' % (label, fret)
             write_wav16(os.path.join(OUT, outname), cleaned)
             post_hz = measure_hz(cleaned.mean(0), target, sr, t0=0.05, t1=0.7)
             manifest.append(dict(
@@ -191,10 +257,11 @@ def main():
                 pitchRatio=round(target / post_hz, 5),
                 modelRMS=model_rms, sourceRMS=round(rms, 5),
                 trim=round(trim, 3), noiseDb=round(noise, 1),
+                rumbleDb=round(low, 1),
                 peak=round(float(np.max(np.abs(cleaned))), 3),
             ))
-            print('%-12s pick t%d cents=%+6.1f noise=%6.1f trim=%5.2f peak=%.3f ratio=%.4f'
-                  % (outname, best['take'], cents, noise, trim,
+            print('%-12s pick t%d cents=%+6.1f noise=%6.1f low=%6.1f trim=%5.2f peak=%.3f ratio=%.4f'
+                  % (outname, best['take'], cents, noise, low, trim,
                      np.max(np.abs(cleaned)), target / post_hz))
 
     with open(os.path.join(OUT, 'stage3-notes-manifest.json'), 'w') as fh:

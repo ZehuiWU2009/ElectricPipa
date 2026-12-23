@@ -2,17 +2,17 @@
 
 import SwiftUI
 
-/// 观琴页：三维琴面在这里只作视觉资产。
+/// Viewing page: the 3D instrument surface serves only as a visual asset here.
 ///
-/// 左右拖动可以把琴转到正面、侧面、背面，三面各有自己的热点和介绍；
-/// 双指缩放，轻点热点只出名称，再点名称才展开中英详解。这一页不接任何
-/// 拨弦或扫弦回调，一个音都不发。真正的演奏全部交给二维的 PipaBoardView：
-/// 在倾斜的琴面上横划很难和转视角区分，把两件事分开，视角手势就再也不会
-/// 抢走扫弦。
+/// Drag left and right to turn the Pipa to its front, side and back, each with its own hotspots and notes;
+/// pinch to zoom, tap a hotspot to show only its name, then tap the name to expand the bilingual detail. No pluck or sweep
+/// callback is wired on this page — it makes no sound at all. All real playing goes to the 2D PipaBoardView:
+/// on a tilted surface a horizontal swipe is hard to tell from a camera rotation, so separating the two means view gestures can never
+/// steal a sweep.
 ///
-/// 琴面独占一层铺满整个视图，标题、名称与介绍都是浮层，不切走它的高度。
-/// 正面与背面都贴真琴照片，侧面的肋板暂用解析几何绘制。这是备用的 Canvas
-/// 照片投影页；主观琴入口是 3DGS splat，本页只在想要轻量预览时打开。
+/// The instrument surface owns a full-view layer; titles, names and notes float above it without taking away its height.
+/// Both front and back carry photos of the real instrument; the side ribs are drawn analytically for now. This is the fallback Canvas photo-projection
+/// page; the main entry is the 3DGS splat, and this page opens only when a lightweight preview is wanted.
 
 private struct BrowsePinchState {
     var scale: CGFloat = 1
@@ -24,8 +24,8 @@ private struct BrowseDragState {
 
 private let browseYawLimit: Double = .pi
 private let browseDragSensitivity: Double = 0.0045
-/// 初始画面把琴整体下移一点，给顶部标题留出空隙；同时仍落在 0.9 缩放留出的
-/// 上下余量内，琴尾不会被屏幕边缘裁掉。绘图、热点与触摸判定共用同一相机。
+/// The initial frame shifts the Pipa down slightly to leave room for the top title, while staying within the vertical margin left by the 0.9 zoom
+/// so the tail is never clipped by the screen edge. Drawing, hotspots and hit testing share one camera.
 private let browseHeaderClearance: Double = 0.045
 
 struct Pipa3DBrowseView: View {
@@ -42,12 +42,12 @@ struct Pipa3DBrowseView: View {
     @GestureState private var pinch = BrowsePinchState()
     @GestureState private var drag = BrowseDragState()
 
-    /// 第一级：点过热点的部位名。nil 表示还没点，琴面完全无遮挡。
+    /// First level: the part name after tapping a hotspot. nil means nothing tapped yet and the surface is completely unobstructed.
     @State private var selected: PipaPart? = nil
-    /// 第二级：点名称后才展开的完整介绍。
+    /// Second level: the full note expanded after tapping the name.
     @State private var showDetail = false
 
-    /// 真机 3DGS 扫描模型：从视频重建、裁出的真实 Pipa，用 WebGL 渲染。
+    /// On-device 3DGS scan model: the real Pipa reconstructed from video and cropped, rendered with WebGL.
     @State private var showSplat = false
 
     private var zoom: Double {
@@ -194,7 +194,7 @@ struct Pipa3DBrowseView: View {
 
     // MARK: - Gestures (view only, never pluck)
 
-    /// 整面都是旋转区，横向长拖可以一直转到背面。位移很小的拖动当成轻点。
+    /// The whole surface is a rotation zone; a long horizontal drag keeps turning all the way to the back. Small drags count as taps.
     private func dragGesture(camera: Pipa3DCamera) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($drag) { value, state, _ in
@@ -242,7 +242,7 @@ struct Pipa3DBrowseView: View {
                       face: PipaViewFace) -> PipaPart? {
         // A tap on a hotspot dot selects the part that dot promises. The
         // semantic hit puts frets ahead of the soundboard, so without this
-        // the "相" dot could jump to a neighboring part and feel broken.
+        // the "xiang" dot could jump to a neighboring part and feel broken.
         var nearest: PipaPart?
         var nearestDist: CGFloat = 16
         for info in PipaPartAnnotations.entries(on: face) {
@@ -362,10 +362,10 @@ struct Pipa3DBrowseView: View {
 
     // MARK: - Canvas drawing, photographed faces
 
-    /// 照片琴身，正面与背面共用。Canvas 没有透视正确的贴图，按
-    /// Pipa3DBoardView 的做法把参考图切成 32 条水平带，每条对四角做
-    /// 最小二乘仿射，正视时退化为一次绘制。z 为 0 贴正面，为 -bodyThickness
-    /// 贴背面；两张照片都已裁到 506 x 1557，共用同一套参考像素。
+    /// Photo body, shared by front and back. Canvas has no perspective-correct texturing, so following Pipa3DBoardView
+    /// the reference image is sliced into 32 horizontal bands, each fitted to its four corners by least-squares affine,
+    /// degenerating to a single draw when viewed head-on. z = 0 maps the front, z = -bodyThickness the back;
+    /// both photos are cropped to 506 × 1557 and share the same reference pixels.
     private func drawPhotograph(_ ctx: inout GraphicsContext, photo: Image,
                                 camera: Pipa3DCamera, z: Double,
                                 flipX: Bool = false) {
@@ -425,7 +425,7 @@ struct Pipa3DBrowseView: View {
         }
     }
 
-    /// 品线只是标注：照片里已有真实的品，这里画出 32 个可介绍音位。
+    /// Fret lines are annotation only: the real frets are already in the photo; these mark the 32 playable positions that can be introduced.
     private func drawFrets(_ ctx: inout GraphicsContext, camera: Pipa3DCamera) {
         for fret in 0..<Pipa3DGeometry.positionCount {
             let (a, b) = Pipa3DGeometry.fretLine(fret)
@@ -439,7 +439,7 @@ struct Pipa3DBrowseView: View {
         }
     }
 
-    /// 静态四弦。观琴页不振动、不发光——那是演奏页的事。
+    /// Four static strings. The viewing page does not vibrate or glow — that belongs to the playing page.
     private func drawStrings(_ ctx: inout GraphicsContext, camera: Pipa3DCamera) {
         for string in 0..<Pipa3DGeometry.stringCount {
             let (a, b) = Pipa3DGeometry.stringLine(string)
@@ -454,7 +454,7 @@ struct Pipa3DBrowseView: View {
 
     // MARK: - Canvas drawing, side
 
-    /// 侧视只画一条由面板外缘与背板外缘围出的肋板带，琴腹热点落在带中央。
+    /// The side view draws only one rib band bounded by the top and back outer edges, with the body hotspot at its centre.
     private func drawRibs(_ ctx: inout GraphicsContext, camera: Pipa3DCamera) {
         let near = camera.yaw >= 0 ? -1.0 : 1.0
         let steps = 48
@@ -504,9 +504,9 @@ struct Pipa3DBrowseView: View {
         }
     }
 
-    /// 会呼吸的亮点：一枚暖白核心、一圈朱砂柔光、四道星芒。
-    /// 每个部位用自己固定的相位，亮度与大小错开起伏，像夜空里此起彼伏的星。
-    /// 选中点停在最亮一档，并保留白边，方便确认刚才点的是哪里。
+    /// Breathing glow: a warm-white core, a ring of vermilion soft light, and four star rays.
+    /// Each part has its own fixed phase, with brightness and size rising and falling out of step, like stars twinkling across the night sky.
+    /// The selected point holds at its brightest and keeps a white outline so it is clear which part was just tapped.
     private func drawHotspots(_ ctx: inout GraphicsContext,
                               camera: Pipa3DCamera,
                               face: PipaViewFace,
@@ -518,11 +518,11 @@ struct Pipa3DBrowseView: View {
                 PipaPartAnnotations.anchorLocal(info.part, face: face))
             let active = selected == info.part
             let phase = clock * 1.9 + Double(index) * 1.37
-            let pulse = 0.5 + 0.5 * sin(phase)              // 0...1 呼吸
-            let spark = pow(max(0, sin(phase * 1.7)), 6)   // 细窄的闪光尖峰
+            let pulse = 0.5 + 0.5 * sin(phase)              // 0...1 breathing
+            let spark = pow(max(0, sin(phase * 1.7)), 6)   // Narrow flash spike
             let glow = active ? 1 : 0.42 + 0.5 * pulse
 
-            // 柔光：三层由大到小的半透明圆，模拟光在纸上洇开。
+            // Soft glow: three translucent circles from large to small, simulating light spreading on paper.
             for layer in stride(from: 3, through: 1, by: -1) {
                 let radius = (5.2 + 2.6 * pulse) * CGFloat(layer)
                 let halo = Path(ellipseIn: CGRect(
@@ -532,7 +532,7 @@ struct Pipa3DBrowseView: View {
                     0.045 * glow / CGFloat(layer))))
             }
 
-            // 星芒：亮点四角的细十字，只在闪光尖峰附近拉长。
+            // Star rays: a thin cross at the four corners of the glow, lengthening only near the flash spike.
             let arm = (4.2 + 4.8 * spark) * (active ? 1.15 : 1)
             let stx = PipaPalette.gold.opacity((0.25 + 0.55 * spark) * glow)
             var horizontal = Path()
@@ -544,7 +544,7 @@ struct Pipa3DBrowseView: View {
             ctx.stroke(horizontal, with: .color(stx), lineWidth: 0.7)
             ctx.stroke(vertical, with: .color(stx), lineWidth: 0.7)
 
-            // 核心：暖白内芯 + 朱砂边，呼吸改变半径。
+            // Core: warm-white centre with a vermilion rim, radius changed by breathing.
             let r: CGFloat = (2.6 + 0.9 * pulse) * (active ? 1.35 : 1)
             let core = Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r,
                                               width: r * 2, height: r * 2))

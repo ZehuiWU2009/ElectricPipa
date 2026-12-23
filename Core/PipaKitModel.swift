@@ -265,7 +265,7 @@ struct PipaKitModel {
 
     /// Note for one app string and fret.
     /// - Parameters:
-    ///   - string: app index, 0 is 缠弦 (thickest, kit s4), 3 is 子弦 (kit s1).
+    /// - string: app index, 0 is the Chan string (thickest, kit s4), 3 is the Zi string (kit s1).
     ///   - fret: 0 open string, 0...31.
     func note(appString: Int, fret: Int) -> Note {
         let clampedString = min(max(appString, 0), 3)

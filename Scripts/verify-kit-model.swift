@@ -12,7 +12,7 @@
 ///    ratio against the values produced by the offline final6 chain.
 /// 3. Rate independence: 44.1 kHz renders the same note with the same attack
 ///    ratio, and every voice releases by 8 s.
-/// 4. Playing behaviour: 止音 fades, brightness and pluck position move the
+/// 4. Playing behaviour: damping fades, brightness and pluck position move the
 ///    tone, retuning stays finite, and the non-anchors stay 2.0.0-only.
 ///
 /// Build and run from the project root:

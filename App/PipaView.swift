@@ -23,7 +23,7 @@ struct PipaView: View {
     @State private var showPositions = false
 
     /// Three stages. The app opens straight into the 3DGS scan view, where the
-    /// instrument is looked at but no sound is made. 完成 there drops the user
+    /// instrument is looked at but no sound is made. Done there drops the user
     /// into the 2D board, which owns every pluck and strum. The Canvas photo
     /// board stays available as a lighter-weight second look at the instrument.
     /// Separating looking from playing is what stops a sideways sweep from
@@ -31,7 +31,7 @@ struct PipaView: View {
     private enum Stage { case splat, browse, play }
     @State private var stage: Stage = .splat
 
-    /// Continuous mode. With it on, 弹挑 and 轮指 keep playing until they are
+    /// Continuous mode. With it on, pluck-flick and wheel keep playing until they are
     /// stopped, and a touch on the strings moves them to a new note.
     @State private var continuous = false
 
@@ -42,7 +42,7 @@ struct PipaView: View {
     /// Bumped whenever a roll stops, which cancels the visual beat chain.
     @State private var rollGeneration = 0
 
-    /// One press of 轮指 takes the string through this many full cycles. A
+    /// One press of wheel takes the string through this many full cycles. A
     /// cycle is the five fingers thrown once, so five cycles are twenty-five
     /// plucks and take 25 / rate seconds.
     private static let wheelCycles = 5
@@ -465,16 +465,16 @@ struct PipaView: View {
         vib[string].start = Date()
     }
 
-    /// Sao (扫弦) and Fu (拂弦). Both sweep across all four strings, and all
-    /// four notes sit on the same 品: the left hand holds one stop position —
+    /// Sao (downward sweep) and Fu (upward sweep). Both sweep across all four strings, and all
+    /// four notes sit on the same fret: the left hand holds one stop position —
     /// one pressed fret bar stops the whole row of strings at once — and the
     /// blade crosses the four strings there, so each string sounds its own
     /// pitch at that one fret and the sweep is a chord. The fret is the one
     /// the player chose: the position their finger landed on in this drag, or
     /// the note that is currently selected.
     ///
-    /// Sao runs 缠弦→子弦, that is left to right across the row, and the blade
-    /// sweeps from left to right. Fu runs the other way: 子弦→缠弦, from right
+    /// Sao runs Chan string → Zi string, left to right across the row, and the blade
+    /// sweeps from left to right. Fu runs the other way: Zi string → Chan string, from right
     /// to left over the very same four notes. The audio and the curved blade
     /// follow the same order, so each string sounds and glows exactly where
     /// the blade crosses it.
@@ -484,7 +484,7 @@ struct PipaView: View {
         let maxFret = PipaGeometry.positionCount - 1
         let origin = start ?? selection
         // One stop position for the whole row. Every string of the sweep is
-        // stopped at the same 品 the player chose, so the four notes form a
+        // stopped at the same fret the player chose, so the four notes form a
         // chord spread across the strings rather than a ladder climbing one
         // semitone per string — the way a single pressed fret bar stops all
         // four strings together on the instrument.
@@ -509,7 +509,7 @@ struct PipaView: View {
         }
     }
 
-    /// Wheel (轮指). In continuous mode the five fingers keep being thrown
+    /// Wheel (roll). In continuous mode the five fingers keep being thrown
     /// until the roll is stopped; otherwise one press takes the string through
     /// a whole passage, five cycles with a particle burst at the end of it.
     private func wheelAndAnimate() {
@@ -524,9 +524,9 @@ struct PipaView: View {
         burst = BurstSignal(token: burst.token + 1, string: selection.string, fret: selection.fret)
     }
 
-    /// Tan-Tiao (弹挑). Continuous mode keeps the outward and inward strikes
+    /// Pluck-Flick (tan-tiao). Continuous mode keeps the outward and inward strikes
     /// coming until the roll is stopped; otherwise one press runs the classic
-    /// five-second roll, one metronome beat per 弹 + 挑 pair — two strokes —
+    /// five-second roll, one metronome beat per outward pluck + inward flick pair — two strokes —
     /// so at 120 BPM the string takes 240 strokes (120 pairs) per minute, each
     /// stroke landing 30 / BPM seconds after the previous one. Every stroke
     /// throws a particle burst at its fret.
@@ -555,14 +555,14 @@ struct PipaView: View {
     // MARK: - Continuous mode
 
     /// Seconds between strokes. The wheel divides one second by its rate;
-    /// tan-tiao halves one metronome beat, because a beat is a full 弹 + 挑 pair.
+    /// pluck-flick halves one metronome beat, because a beat is a full outward + inward pair.
     private func intervalFor(_ kind: RollKind) -> Double {
         kind == .wheel ? 1.0 / wheelRate : 30.0 / tanTiaoBPM
     }
 
     /// Start a roll that keeps throwing strokes until it is stopped. Pressing
     /// the technique that is already rolling stops it, which gives the player
-    /// a way out without reaching for 止音.
+    /// a way out without reaching for damping.
     private func startRoll(_ kind: RollKind) {
         if rolling == kind {
             stopRoll()
@@ -587,7 +587,7 @@ struct PipaView: View {
         audio.rollStop()
     }
 
-    /// 止音: silence everything and end any running roll.
+    /// Damping: silence everything and end any running roll.
     private func silence() {
         stopRoll()
         audio.dampAll()

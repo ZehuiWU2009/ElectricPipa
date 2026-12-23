@@ -58,7 +58,7 @@ final class PipaKitVoice {
     private var dampLevel: Double = 0
     private var started = false
 
-    /// Ringing, or still fading after 止音; a silent voice can be skipped whole.
+    /// Ringing, or still fading after damping; a silent voice can be skipped whole.
     private(set) var isSounding = false
 
     init(note: PipaKitModel.Note, sampleRate: Double) {
@@ -167,7 +167,7 @@ final class PipaKitVoice {
         applyStep(shift: shift)
     }
 
-    /// 止音: fast exponential fade (6 ms time constant), then self-release.
+    /// Damping: fast exponential fade (6 ms time constant), then self-release.
     func damp() {
         isSounding = false
     }

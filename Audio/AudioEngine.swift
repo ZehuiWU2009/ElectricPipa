@@ -564,17 +564,17 @@ final class AudioEngine: ObservableObject {
         reactivateSessionAndRestart()
     }
 
-    /// 同一根弦两次拨弦之间的最小间隔。
+    /// Minimum interval between two plucks of the same string.
     ///
-    /// 真机录音里量到的事实：一次正常拨弦之后，同一根弦会以精确 44 ms 的
-    /// 节奏被反复触发约二十次，力度逐次递减，听起来是一串"哒哒哒"短音而
-    /// 不是一条长音。人手指不可能在 44 ms 内重新拨同一根弦，所以这是一次
-    /// 手势被上层重复回调的结果，不是演奏。每一击都把 voice 的起音包络
-    /// 清零，长短音于是永远立不起来。
+    /// A fact measured on real-device recordings: after one normal pluck, the same string is
+    /// retriggered about twenty times at an exact 44 ms rhythm with decreasing force, sounding like a
+    /// run of short "da-da-da" notes rather than one sustained tone. A human finger cannot repluck the same
+    /// string within 44 ms, so this is one gesture being called repeatedly by the upper layer, not playing.
+    /// Each hit resets the voice's attack envelope, so long and short notes could never build up.
     ///
-    /// 55 ms 的门槛只吞掉这种重复：扫弦是四根不同的弦各隔 22 ms，轮指
-    /// 最快 1/16 s = 62.5 ms，弹挑最快 30/480 = 62.5 ms，都在门槛之上，
-    /// 三种正常技法一个都不会被误伤。
+    /// The 55 ms threshold swallows only this repeat: a sweep hits four different strings 22 ms apart,
+    /// the fastest wheel is 1/16 s = 62.5 ms, and the fastest pluck-flick is 30/480 = 62.5 ms — all above the
+    /// threshold, so none of the three normal techniques is harmed.
     private var lastPluckTime: [Int: TimeInterval] = [:]
     private static let pluckRefractory: TimeInterval = 0.055
 
@@ -592,7 +592,7 @@ final class AudioEngine: ObservableObject {
         core.strum(ascending: ascending, velocity: velocity)
     }
 
-    /// Wheel (轮指): one string taken through a whole passage of cycles. Each
+    /// Wheel (roll): one string taken through a whole passage of cycles. Each
     /// cycle is the five fingers thrown in turn, so five cycles are
     /// twenty-five plucks and take 25 / rate seconds.
     func tremolo(string: Int, fret: Int, rate: Double, cycles: Double, velocity: Double = 0.5) {
@@ -609,9 +609,9 @@ final class AudioEngine: ObservableObject {
         core?.damp(string: string)
     }
 
-    /// Tan-Tiao (弹挑): the string is struck repeatedly, alternating outward and
+    /// Tan-Tiao (pluck-flick): the string is struck repeatedly, alternating outward and
     /// inward `interval` seconds apart for `duration` seconds. One metronome
-    /// beat is one 弹+挑 pair — two strokes — so the UI passes
+    /// beat is one outward + inward pair — two strokes — so the UI passes
     /// interval = 30 / BPM (at 120 BPM, 240 strokes per minute).
     func tanTiao(string: Int, fret: Int, velocity: Double = 0.7, position: Double = 0.5, interval: Double = 0.5, duration: Double = 5.0) {
         guard ensureStarted(), let core else { return }

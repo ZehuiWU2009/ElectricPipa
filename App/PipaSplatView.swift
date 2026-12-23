@@ -5,9 +5,9 @@ import WebKit
 import AVFoundation
 import UIKit
 
-/// 3DGS 观琴页的背景音乐。独立的 AVAudioPlayer，和演奏页的 AudioEngine 共用
-/// 同一个 AVAudioSession（都用 .playback + .mixWithOthers），互不打断。
-/// 音频文件随 App bundle 分发，不进公开仓库。
+/// Background music for the 3DGS viewing page. A separate AVAudioPlayer sharing the same
+/// AVAudioSession as the playing page's AudioEngine (both .playback + .mixWithOthers), so neither interrupts the other.
+/// The audio file ships inside the app bundle and is not published to the public repository.
 @MainActor
 final class SplatBGMPlayer: ObservableObject {
     @Published private(set) var isPlaying = false
@@ -54,13 +54,13 @@ final class SplatBGMPlayer: ObservableObject {
     }
 }
 
-/// 真机上的 3DGS 观琴页。
+/// The 3DGS viewing page on a real device.
 ///
-/// 把训练好的 Pipa 高斯泼溅模型用 WebGL 渲染出来，替代照片贴图的那层琴面。
-/// 查看器是一段自包含的 HTML：splat 数据以 base64 内嵌其中，运行时不需要
-/// 网络，也不需要额外的 JS 或 wasm 文件。WKWebView 从 App bundle 直接读它。
+/// Renders the trained Pipa Gaussian splat with WebGL, replacing the photo-textured instrument layer.
+/// The viewer is a self-contained HTML: splat data is embedded as base64, so no network,
+/// no extra JS or wasm files are needed at runtime. WKWebView reads it straight from the app bundle.
 ///
-/// 这一层只负责显示和手势转视角，不接任何拨弦回调；声音仍由二维演奏页负责。
+/// This layer only displays the model and handles camera-rotation gestures; no pluck callback is wired here — sound still comes from the 2D playing page.
 struct PipaSplatView: UIViewRepresentable {
     @Binding var isBusy: Bool
     @Binding var errorMessage: String?
@@ -72,7 +72,7 @@ struct PipaSplatView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        // 内嵌 HTML 不需要网络，禁掉脚本对外部内容的访问。
+        // The embedded HTML needs no network, so block scripts from reaching external content.
         config.dataDetectorTypes = []
         config.allowsInlineMediaPlayback = false
 
@@ -90,18 +90,18 @@ struct PipaSplatView: UIViewRepresentable {
         web.isOpaque = false
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
-        // 让 WebKit 自己的手势识别器不要把触摸取消掉，否则页面收不到 touchmove，转不动。
+        // Keep WebKit's own gesture recognisers from cancelling touches, otherwise the page receives no touchmove and cannot rotate.
         web.scrollView.gestureRecognizers?.forEach { $0.cancelsTouchesInView = false }
         return web
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        // 绑定变化不需要重新加载页面；错误和忙碌状态由 coordinator 推回。
+        // Binding changes do not require reloading the page; errors and busy state are pushed back by the coordinator.
     }
 
     static func htmlURL() -> URL? {
-        // Xcode 里 SplatResources 是普通 group，资源会被平铺到 bundle 根目录；
-        // 若以后改成 folder reference，则仍会保留子目录。两种布局都兼容。
+        // In Xcode, SplatResources is a plain group, so resources are flattened into the bundle root;
+        // if it is later switched to a folder reference, the subdirectory is preserved. Both layouts are supported.
         Bundle.main.url(forResource: "pipa_splat_viewer",
                         withExtension: "html",
                         subdirectory: "SplatResources")
@@ -116,12 +116,12 @@ struct PipaSplatView: UIViewRepresentable {
             return
         }
         do {
-            // 把 HTML 直接交给 WKWebView，而不是让它去读 bundle 里的 file:// 路径。
-            // 真机上 WebContent 为 App bundle 申请沙箱扩展会失败；这里仍用文件 URL
-            // 作为 baseURL，保证内联 blob worker 的 origin 与原来一致。
+            // Hand the HTML directly to WKWebView instead of letting it read a file:// path in the bundle.
+            // On a real device WebContent fails to obtain a sandbox extension for the app bundle; still use the file URL
+            // as baseURL so inline blob workers keep their original origin.
             let html = try String(contentsOf: url, encoding: .utf8)
-            // 强制 WebGL 并锁定中文界面：默认走 WebGPU，iOS WKWebView 上不稳定。
-            // baseURL 带 query，viewer 从 location.search 读这两个开关。
+            // Force WebGL and lock the UI to Chinese: the default WebGPU is unstable in iOS WKWebView.
+            // The baseURL carries a query; the viewer reads these two switches from location.search.
             let base = URL(string: url.absoluteString + "?webgl&lang=zh-CN") ?? url
             web.loadHTMLString(html, baseURL: base)
         } catch {
@@ -136,7 +136,7 @@ struct PipaSplatView: UIViewRepresentable {
         private var isBusy: Binding<Bool>
         private var errorMessage: Binding<String?>
         private var isReady: Binding<Bool>
-        // 每次重新加载作废上一次的轮询，避免旧页面把新页面的按钮提前点亮。
+        // Each reload invalidates the previous polling timer so an old page cannot light up the new page's buttons early.
         private var pollGeneration = 0
 
         init(isBusy: Binding<Bool>, errorMessage: Binding<String?>, isReady: Binding<Bool>) {
@@ -153,15 +153,15 @@ struct PipaSplatView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            // HTML 加载完成不等于能看：等页面自己报就绪再撤遮罩、放出关闭按钮。
-            // 50ms 一问，30s 上限只兜底。
+            // HTML finishing loading does not mean it is viewable: wait for the page to report ready before removing the overlay and enabling the Close button.
+            // Poll every 50ms, with a 30s cap as a fallback only.
             pollReady(generation: pollGeneration, attemptsLeft: 600)
         }
 
         private func pollReady(generation: Int, attemptsLeft: Int) {
             guard generation == pollGeneration else { return }
             if attemptsLeft <= 0 {
-                // 轮询超时也把遮罩和按钮放出来，别把用户困在页面里。
+                // On polling timeout also release the overlay and buttons, so the user is not trapped on the page.
                 isBusy.wrappedValue = false
                 isReady.wrappedValue = true
                 return
@@ -172,8 +172,8 @@ struct PipaSplatView: UIViewRepresentable {
                     if (result as? Bool) == true {
                         self.isBusy.wrappedValue = false
                         self.isReady.wrappedValue = true
-                        // 打开观琴页一律从最初的样子开始：相机回到自转轨道起点，
-                        // 上次选中的锚点清掉。即使页面被复用，也不会停在上次的特写上。
+                        // Opening the viewing page always starts from the initial state: camera back at the start of its orbit,
+                        // previous selected anchor cleared. Even if the page is reused, it never stays on the last close-up.
                         self.web?.evaluateJavaScript(
                             "window.__pipaResetToStart && window.__pipaResetToStart()") { _, _ in }
                     } else {
@@ -200,9 +200,9 @@ struct PipaSplatView: UIViewRepresentable {
     }
 }
 
-/// 包一层加载提示、背景音乐开关和「开始体验」按钮，直接盖在 3DGS 观琴页上。
-/// 按钮交给外部决定去向：从启动页进来时直达演奏，从备用视图进来时
-/// 也统一落到演奏，不把用户留在观琴层。
+/// Wraps a loading indicator, a background-music toggle and a "Start Experience" button directly over the 3DGS viewing page.
+/// The button's destination is decided by the caller: entering from the launch page goes straight to playing,
+/// and entering from the fallback view also lands on playing, never leaving the user on the viewing layer.
 struct PipaSplatSheet: View {
     var onDone: () -> Void
     @StateObject private var bgm = SplatBGMPlayer()
@@ -218,7 +218,7 @@ struct PipaSplatSheet: View {
                     .ignoresSafeArea()
 
                 if isBusy {
-                    // 不透明黑底：页面正在解码高斯点并首次渲染，这段不能让用户看见。
+                    // Opaque black background: the page is decoding Gaussian splats and rendering the first frame, which the user must not see.
                     ZStack {
                         Color.black.ignoresSafeArea()
                         VStack(spacing: 10) {
@@ -243,9 +243,9 @@ struct PipaSplatSheet: View {
                     .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
                     .allowsHitTesting(false)
                 }
-                // 背景音乐开关：模型和「开始体验」按钮一起出现，和它同一套低对比样式。
-                // 放左下角，避开右侧竖排导航和热点文字框。
-                // 音乐必须等这里才启动：渲染过程本身很吃资源，边渲染边放会明显卡顿。
+                // Background-music toggle: appears together with the model and "Start Experience" button, in the same low-contrast style.
+                // Placed at the bottom left to avoid the vertical navigation and hotspot text boxes on the right.
+                // Music must start only here: rendering is resource-heavy, and playing audio during it causes visible stutter.
                 if isReady {
                     VStack {
                         Spacer()
@@ -273,8 +273,8 @@ struct PipaSplatSheet: View {
             .onDisappear {
                 bgm.stop()
             }
-            // 标题拿掉：黑底上的浅色字压在琴头上，直接盖住琴身最上面一段。
-            // 关闭按钮等模型画出来再淡入，加载期间不抢眼；样式压成低对比的描边小字。
+            // Title removed: light text on black sat over the head and covered the top section of the instrument body.
+            // Close button fades in only after the model is drawn, so it does not draw attention during loading; kept as low-contrast outlined small text.
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if isReady {

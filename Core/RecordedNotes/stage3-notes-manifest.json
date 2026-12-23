@@ -32,6 +32,7 @@
       "sourceRMS": 0.0128,
       "trim": 3.093,
       "noiseDb": -58.4,
+      "rumbleDb": -89.7,
       "peak": 0.382
     },
     {
@@ -50,6 +51,7 @@
       "sourceRMS": 0.03325,
       "trim": 1.185,
       "noiseDb": -58.2,
+      "rumbleDb": -86.3,
       "peak": 0.244
     },
     {
@@ -68,6 +70,7 @@
       "sourceRMS": 0.02577,
       "trim": 1.405,
       "noiseDb": -58.1,
+      "rumbleDb": -91.4,
       "peak": 0.245
     },
     {
@@ -86,6 +89,7 @@
       "sourceRMS": 0.01708,
       "trim": 2.342,
       "noiseDb": -57.6,
+      "rumbleDb": -90.1,
       "peak": 0.288
     },
     {
@@ -104,6 +108,7 @@
       "sourceRMS": 0.02078,
       "trim": 2.099,
       "noiseDb": -58.4,
+      "rumbleDb": -88.0,
       "peak": 0.304
     },
     {
@@ -122,6 +127,7 @@
       "sourceRMS": 0.02263,
       "trim": 1.617,
       "noiseDb": -58.1,
+      "rumbleDb": -87.8,
       "peak": 0.216
     },
     {
@@ -140,6 +146,7 @@
       "sourceRMS": 0.02096,
       "trim": 1.603,
       "noiseDb": -56.4,
+      "rumbleDb": -91.0,
       "peak": 0.276
     },
     {
@@ -158,6 +165,7 @@
       "sourceRMS": 0.03817,
       "trim": 0.88,
       "noiseDb": -57.5,
+      "rumbleDb": -84.3,
       "peak": 0.152
     },
     {
@@ -176,6 +184,7 @@
       "sourceRMS": 0.01669,
       "trim": 2.625,
       "noiseDb": -58.5,
+      "rumbleDb": -87.9,
       "peak": 0.37
     },
     {
@@ -194,6 +203,7 @@
       "sourceRMS": 0.01934,
       "trim": 1.862,
       "noiseDb": -57.8,
+      "rumbleDb": -90.7,
       "peak": 0.281
     },
     {
@@ -212,6 +222,7 @@
       "sourceRMS": 0.03734,
       "trim": 1.248,
       "noiseDb": -58.2,
+      "rumbleDb": -89.4,
       "peak": 0.276
     },
     {
@@ -230,6 +241,7 @@
       "sourceRMS": 0.03223,
       "trim": 1.21,
       "noiseDb": -58.3,
+      "rumbleDb": -88.5,
       "peak": 0.281
     },
     {
@@ -248,6 +260,7 @@
       "sourceRMS": 0.01614,
       "trim": 3.184,
       "noiseDb": -58.3,
+      "rumbleDb": -89.6,
       "peak": 0.4
     },
     {
@@ -266,6 +279,7 @@
       "sourceRMS": 0.04095,
       "trim": 1.211,
       "noiseDb": -58.0,
+      "rumbleDb": -89.4,
       "peak": 0.312
     },
     {
@@ -284,6 +298,7 @@
       "sourceRMS": 0.03165,
       "trim": 1.144,
       "noiseDb": -58.4,
+      "rumbleDb": -84.9,
       "peak": 0.224
     },
     {
@@ -302,6 +317,7 @@
       "sourceRMS": 0.03472,
       "trim": 1.336,
       "noiseDb": -58.2,
+      "rumbleDb": -91.4,
       "peak": 0.239
     },
     {
@@ -320,6 +336,7 @@
       "sourceRMS": 0.01734,
       "trim": 2.388,
       "noiseDb": -57.8,
+      "rumbleDb": -87.9,
       "peak": 0.373
     },
     {
@@ -338,6 +355,7 @@
       "sourceRMS": 0.01986,
       "trim": 1.732,
       "noiseDb": -58.5,
+      "rumbleDb": -89.5,
       "peak": 0.182
     },
     {
@@ -356,6 +374,7 @@
       "sourceRMS": 0.03518,
       "trim": 1.103,
       "noiseDb": -58.1,
+      "rumbleDb": -90.4,
       "peak": 0.284
     },
     {
@@ -374,6 +393,7 @@
       "sourceRMS": 0.02973,
       "trim": 1.272,
       "noiseDb": -58.1,
+      "rumbleDb": -89.4,
       "peak": 0.202
     },
     {
@@ -392,6 +412,7 @@
       "sourceRMS": 0.0288,
       "trim": 1.91,
       "noiseDb": -58.1,
+      "rumbleDb": -87.8,
       "peak": 0.522
     },
     {
@@ -410,6 +431,7 @@
       "sourceRMS": 0.05747,
       "trim": 0.79,
       "noiseDb": -58.0,
+      "rumbleDb": -90.7,
       "peak": 0.307
     },
     {
@@ -428,6 +450,7 @@
       "sourceRMS": 0.04134,
       "trim": 1.224,
       "noiseDb": -57.7,
+      "rumbleDb": -90.6,
       "peak": 0.383
     },
     {
@@ -446,6 +469,7 @@
       "sourceRMS": 0.02169,
       "trim": 2.158,
       "noiseDb": -57.9,
+      "rumbleDb": -90.3,
       "peak": 0.403
     },
     {
@@ -464,6 +488,7 @@
       "sourceRMS": 0.02251,
       "trim": 1.875,
       "noiseDb": -57.9,
+      "rumbleDb": -90.4,
       "peak": 0.42
     },
     {
@@ -482,6 +507,7 @@
       "sourceRMS": 0.04612,
       "trim": 0.984,
       "noiseDb": -58.2,
+      "rumbleDb": -90.9,
       "peak": 0.271
     },
     {
@@ -489,18 +515,19 @@
       "appString": 2,
       "string": "s2",
       "fret": 18,
-      "source": "pipa01_s2_pin12_tan_medium_03.wav",
+      "source": "pipa01_s2_pin12_tan_medium_01.wav",
       "zoom": "ZOOM0044",
-      "take": 3,
-      "sourceCents": 30.6,
-      "pitchHz": 474.26,
+      "take": 1,
+      "sourceCents": 31.3,
+      "pitchHz": 474.65,
       "targetHz": 466.16,
-      "pitchRatio": 0.98293,
+      "pitchRatio": 0.98212,
       "modelRMS": 0.0366,
-      "sourceRMS": 0.02276,
-      "trim": 1.608,
-      "noiseDb": -58.5,
-      "peak": 0.465
+      "sourceRMS": 0.022,
+      "trim": 1.664,
+      "noiseDb": -58.4,
+      "rumbleDb": -91.4,
+      "peak": 0.35
     },
     {
       "file": "s1_f18.wav",
@@ -518,6 +545,7 @@
       "sourceRMS": 0.04488,
       "trim": 1.284,
       "noiseDb": -58.2,
+      "rumbleDb": -87.8,
       "peak": 0.436
     },
     {
@@ -536,6 +564,7 @@
       "sourceRMS": 0.03081,
       "trim": 1.61,
       "noiseDb": -58.0,
+      "rumbleDb": -88.3,
       "peak": 0.382
     },
     {
@@ -554,6 +583,7 @@
       "sourceRMS": 0.03771,
       "trim": 1.103,
       "noiseDb": -58.4,
+      "rumbleDb": -90.6,
       "peak": 0.188
     },
     {
@@ -572,6 +602,7 @@
       "sourceRMS": 0.03024,
       "trim": 1.475,
       "noiseDb": -58.6,
+      "rumbleDb": -91.2,
       "peak": 0.423
     },
     {
@@ -590,6 +621,7 @@
       "sourceRMS": 0.05149,
       "trim": 0.897,
       "noiseDb": -58.2,
+      "rumbleDb": -90.2,
       "peak": 0.392
     },
     {
@@ -608,6 +640,7 @@
       "sourceRMS": 0.01813,
       "trim": 2.052,
       "noiseDb": -57.4,
+      "rumbleDb": -91.4,
       "peak": 0.368
     },
     {
@@ -626,6 +659,7 @@
       "sourceRMS": 0.0463,
       "trim": 1.05,
       "noiseDb": -58.4,
+      "rumbleDb": -90.4,
       "peak": 0.455
     },
     {
@@ -644,6 +678,7 @@
       "sourceRMS": 0.04504,
       "trim": 0.933,
       "noiseDb": -58.2,
+      "rumbleDb": -90.0,
       "peak": 0.579
     },
     {
@@ -662,6 +697,7 @@
       "sourceRMS": 0.04224,
       "trim": 1.018,
       "noiseDb": -58.1,
+      "rumbleDb": -89.4,
       "peak": 0.319
     },
     {
@@ -669,18 +705,19 @@
       "appString": 0,
       "string": "s4",
       "fret": 27,
-      "source": "pipa01_s4_pin21_tan_medium_02.wav",
+      "source": "pipa01_s4_pin21_tan_medium_01.wav",
       "zoom": "ZOOM0045",
-      "take": 2,
-      "sourceCents": 32.7,
-      "pitchHz": 533.09,
+      "take": 1,
+      "sourceCents": 32.5,
+      "pitchHz": 532.95,
       "targetHz": 523.25,
-      "pitchRatio": 0.98154,
+      "pitchRatio": 0.98181,
       "modelRMS": 0.046,
-      "sourceRMS": 0.01838,
-      "trim": 2.503,
-      "noiseDb": -58.0,
-      "peak": 0.427
+      "sourceRMS": 0.01651,
+      "trim": 2.786,
+      "noiseDb": -47.9,
+      "rumbleDb": -88.8,
+      "peak": 0.395
     },
     {
       "file": "s3_f27.wav",
@@ -694,11 +731,12 @@
       "pitchHz": 701.1,
       "targetHz": 698.46,
       "pitchRatio": 0.99623,
-      "modelRMS": 0.0184,
+      "modelRMS": 0.051,
       "sourceRMS": 0.05136,
-      "trim": 0.358,
+      "trim": 0.993,
       "noiseDb": -58.2,
-      "peak": 0.156
+      "rumbleDb": -90.8,
+      "peak": 0.433
     },
     {
       "file": "s2_f27.wav",
@@ -716,6 +754,7 @@
       "sourceRMS": 0.05377,
       "trim": 1.279,
       "noiseDb": -58.4,
+      "rumbleDb": -91.2,
       "peak": 0.477
     },
     {
@@ -734,6 +773,7 @@
       "sourceRMS": 0.03547,
       "trim": 0.716,
       "noiseDb": -57.3,
+      "rumbleDb": -92.1,
       "peak": 0.244
     },
     {
@@ -752,6 +792,7 @@
       "sourceRMS": 0.05682,
       "trim": 0.926,
       "noiseDb": -57.8,
+      "rumbleDb": -89.6,
       "peak": 0.395
     },
     {
@@ -770,6 +811,7 @@
       "sourceRMS": 0.03406,
       "trim": 1.574,
       "noiseDb": -58.4,
+      "rumbleDb": -88.4,
       "peak": 0.434
     },
     {
@@ -788,6 +830,7 @@
       "sourceRMS": 0.06203,
       "trim": 0.861,
       "noiseDb": -58.2,
+      "rumbleDb": -88.5,
       "peak": 0.301
     },
     {
@@ -806,6 +849,7 @@
       "sourceRMS": 0.03668,
       "trim": 0.829,
       "noiseDb": -56.8,
+      "rumbleDb": -90.1,
       "peak": 0.426
     }
   ]

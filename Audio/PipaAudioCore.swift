@@ -5,8 +5,8 @@ import Foundation
 
 /// Which continuous stroke a sustained roll throws.
 ///
-/// A roll is one technique repeated without end: the wheel (轮指) throws the
-/// five fingers in turn, tan-tiao (弹挑) alternates an outward and an inward
+/// A roll is one technique repeated without end: the wheel (roll) throws the
+/// five fingers in turn, pluck-flick (tan-tiao) alternates an outward and an inward
 /// strike. The roll keeps its own clock on the render thread, so the stroke
 /// spacing stays sample-accurate however long the player keeps it going.
 enum RollKind {
@@ -98,7 +98,7 @@ final class PipaAudioCore: @unchecked Sendable {
     private var roll = RollState()
 
     /// Delayed strokes wait on the main queue before entering the ring buffer.
-    /// A generation stamp lets 止音 cancel strokes that were laid out earlier
+    /// A generation stamp lets damping cancel strokes that were laid out earlier
     /// by a tremolo or tan-tiao and have not reached the queue yet; without it
     /// a hand that stops the sound would still hear the tail of a passage
     /// arrive a moment later. Written on the main thread only.
@@ -228,7 +228,7 @@ final class PipaAudioCore: @unchecked Sendable {
             synth.damp(string: string)
         case .dampAll:
             synth.dampAll()
-            // Silence is what 止音 asks for, so a sustained roll ends with it.
+            // Silence is what damping asks for, so a sustained roll ends with it.
             roll.active = false
         case .setBrightness(let value):
             synth.setBrightness(value)
@@ -319,7 +319,7 @@ final class PipaAudioCore: @unchecked Sendable {
     /// out 25 strokes over three seconds, for example, silenced every plain
     /// pluck made during those three seconds, then fired all of the backlog at
     /// once when the clock caught up — heard as a stuck note repeating in
-    /// short bursts, and "cured" by 止音 only because that drained the queue.
+    /// short bursts, and "cured" by damping only because that drained the queue.
     ///
     /// The fix is to keep the queue made up of nothing but events that are due
     /// now. A delayed event waits on the main queue and is enqueued when its
@@ -351,11 +351,11 @@ final class PipaAudioCore: @unchecked Sendable {
         }
     }
 
-    /// Wheel (轮指): the five fingers thrown in turn — index, middle, ring,
+    /// Wheel (roll): the five fingers thrown in turn — index, middle, ring,
     /// little, thumb — one cycle being five plucks with the accent on the
     /// first, each finger at its own spot and its own weight. See
     /// WheelFinger for why five rather than four: a four-finger cycle falls
-    /// into 2 + 2 pairs and sounds like tan-tiao (弹挑).
+    /// into 2 + 2 pairs and sounds like pluck-flick (tan-tiao).
     ///
     /// A passage is measured in cycles, not seconds: one cycle is five plucks,
     /// so `cycles` full cycles take `cycles * 5 / rate` seconds. For an
@@ -378,9 +378,9 @@ final class PipaAudioCore: @unchecked Sendable {
         schedule(.damp(string: string), atOffset: 0)
     }
 
-    /// Tan-Tiao (弹挑): the string is struck again and again, alternating
+    /// Pluck-Flick (tan-tiao): the string is struck again and again, alternating
     /// outward (tan, brighter) and inward (tiao, darker) `interval` seconds
-    /// apart, for `duration` seconds — the classic continuous 弹挑 roll. For an
+    /// apart, for `duration` seconds — the classic continuous pluck-flick roll. For an
     /// open-ended one, start a roll instead.
     func tanTiao(string: Int, fret: Int, velocity: Double = 0.7, position: Double = 0.5, interval: Double = 0.5, duration: Double = 5.0) {
         var t = 0.0
@@ -422,8 +422,8 @@ final class PipaAudioCore: @unchecked Sendable {
     }
 
     func dampAll() {
-        // 止音也作废此前排布、尚未入队的延迟拨弦，否则停音之后
-        // 轮指剩下的那几下会过一会儿又冒出来。
+        // Damping also invalidates delayed plucks already scheduled but not yet queued; otherwise
+        // the remaining strokes of the wheel would pop up a moment after the sound stopped.
         scheduledGeneration &+= 1
         schedule(.dampAll, atOffset: 0)
     }
