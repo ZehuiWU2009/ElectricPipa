@@ -572,6 +572,11 @@ Each round below was driven by something the previous round could not do. The fi
 - Each recording is cut to 4.3 s with 0.05 s of silence before the attack, cleaned of the recorder hum and the broad tail hiss off line, and levelled to the 2.0.0 model at the same position so the seam has no loudness step. The bundle replaces twelve 8 s takes with forty-four 4.3 s takes, 34.6 MB in place of 25.7 MB.
 - `PipaRecordedPlayer` now knows the real output sample rate and advances its playhead by `48000 / outputRate` as well as the pitch correction. Previously it assumed 48 kHz no matter what the device produced; if the session fell back to 44.1 kHz, the model stayed in tune while every recorded note played about 145 cents flat. Verified at both 48 kHz and 44.1 kHz: the two now agree within 0.1 cent.
 
+### v2.29 · The recorded notes are levelled against the right string (2026-12-23)
+
+- The reference level table used by `Scripts/export_stage3_notes.py` had its four string rows shifted by one. The Swift probe that produced it labelled app strings 0–3 as s3 down to s0 instead of s4 down to s1, and the rows were copied into the table under that wrong label. All 44 recordings were therefore levelled against another string's target, with the largest mismatch on the second string at fret 27, which came out about 7.5 dB quieter than its neighbours and made the upper frets of that string drop away.
+- I re-measured the 44 reference levels by rendering the real 2.0.0 engine in Swift with the string labels corrected, rewrote the table, and re-exported all 44 WAV files and the manifest. Every note now sits within 0.89 dB of its intended level, median −0.33 dB, with no clipping limiter hit. The second string at fret 27 gains about 10 dB in the tail and the first string at the same fret loses its excess level. The model itself is unchanged; only the offline export table and the bundled recordings were rebuilt.
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The recorded voice covers eleven frets per string; the notes between them are played from the nearest recording with a small pitch correction, not from their own take
@@ -1159,6 +1164,11 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 实录音色改用 stage3 那批录音(ZOOM0041–0046),不再用 v2.21 的三把位录音。那批在每根弦上实测了 11 个品位——空弦、相五、品 1/3/6/9/12/15/18/21/24——每音三遍。按音准和尾段底噪每处挑一遍,得 44 段。App 里每个品位取最近的一条,最多差两个半音,播放速率修正从原来的 41% 收窄到约 12%,旧锚点边界上的四处音色跳变随之消失
 - 每段裁成 4.3 s,起音前留 0.05 s 静音,离线滤掉设备嗡声和尾段宽频沙沙,并按同一品位的 2.0.0 模型电平校平,实录与模型之间不再有音量台阶。包内由十二段 8 s 录音换成四十四段 4.3 s,总体积 34.6 MB 替代 25.7 MB
 - `PipaRecordedPlayer` 现在知道输出端的真实采样率,播放头除了音高修正之外还按 `48000 / outputRate` 推进。此前它一律按 48 kHz 算,一旦系统把会话降到 44.1 kHz,模型仍准、所有实录却整体低约 145 音分。48 kHz 与 44.1 kHz 两种输出各测一遍,现在两者相差不到 0.1 音分
+
+### v2.29 · 实录按正确的弦校平（2026-12-23）
+
+- `Scripts/export_stage3_notes.py` 里的参考电平表四行弦号错开了一位。当初测这张表的 Swift 探针把 App 弦号 0–3 标成 s3 到 s0,而正确写法是 s4 到 s1,抄表时便按错标签落了行。于是 44 段录音全部拿别的弦的目标电平校平,其中二弦 fret 27 偏差最大,尾音比邻居低约 7.5 dB,高把位一路掉下去
+- 用修正弦号后的 Swift 探针重新渲染 2.0.0 真引擎,测得 44 个准确参考电平,重写表格后重导全部 44 段 WAV 与清单。每段起音后的电平与目标偏差不超过 0.89 dB,中位 −0.33 dB,没有触发限幅。二弦 fret 27 尾音回升约 10 dB,一弦同一位置多余的音量被压回。模型本身没动,只重建了离线校平表与包内录音
 
 ## 已知限制 / 待改进
 

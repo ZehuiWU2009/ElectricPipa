@@ -28,11 +28,11 @@
       "pitchHz": 110.62,
       "targetHz": 110.0,
       "pitchRatio": 0.99443,
-      "modelRMS": 0.04,
+      "modelRMS": 0.0396,
       "sourceRMS": 0.0128,
-      "trim": 3.125,
+      "trim": 3.093,
       "noiseDb": -58.4,
-      "peak": 0.386
+      "peak": 0.382
     },
     {
       "file": "s3_f00.wav",
@@ -46,11 +46,11 @@
       "pitchHz": 147.83,
       "targetHz": 146.83,
       "pitchRatio": 0.99323,
-      "modelRMS": 0.0396,
+      "modelRMS": 0.0394,
       "sourceRMS": 0.03325,
-      "trim": 1.191,
+      "trim": 1.185,
       "noiseDb": -58.2,
-      "peak": 0.245
+      "peak": 0.244
     },
     {
       "file": "s2_f00.wav",
@@ -64,11 +64,11 @@
       "pitchHz": 166.14,
       "targetHz": 164.81,
       "pitchRatio": 0.99202,
-      "modelRMS": 0.0394,
+      "modelRMS": 0.0362,
       "sourceRMS": 0.02577,
-      "trim": 1.529,
+      "trim": 1.405,
       "noiseDb": -58.1,
-      "peak": 0.266
+      "peak": 0.245
     },
     {
       "file": "s1_f00.wav",
@@ -82,11 +82,11 @@
       "pitchHz": 222.05,
       "targetHz": 220.0,
       "pitchRatio": 0.99079,
-      "modelRMS": 0.0362,
+      "modelRMS": 0.04,
       "sourceRMS": 0.01708,
-      "trim": 2.119,
+      "trim": 2.342,
       "noiseDb": -57.6,
-      "peak": 0.261
+      "peak": 0.288
     },
     {
       "file": "s4_f05.wav",
@@ -100,11 +100,11 @@
       "pitchHz": 147.39,
       "targetHz": 146.83,
       "pitchRatio": 0.99619,
-      "modelRMS": 0.0336,
+      "modelRMS": 0.0436,
       "sourceRMS": 0.02078,
-      "trim": 1.617,
+      "trim": 2.099,
       "noiseDb": -58.4,
-      "peak": 0.234
+      "peak": 0.304
     },
     {
       "file": "s3_f05.wav",
@@ -118,11 +118,11 @@
       "pitchHz": 196.45,
       "targetHz": 196.0,
       "pitchRatio": 0.9977,
-      "modelRMS": 0.0436,
+      "modelRMS": 0.0366,
       "sourceRMS": 0.02263,
-      "trim": 1.926,
+      "trim": 1.617,
       "noiseDb": -58.1,
-      "peak": 0.257
+      "peak": 0.216
     },
     {
       "file": "s2_f05.wav",
@@ -136,11 +136,11 @@
       "pitchHz": 220.52,
       "targetHz": 220.0,
       "pitchRatio": 0.99764,
-      "modelRMS": 0.0366,
+      "modelRMS": 0.0336,
       "sourceRMS": 0.02096,
-      "trim": 1.746,
+      "trim": 1.603,
       "noiseDb": -56.4,
-      "peak": 0.301
+      "peak": 0.276
     },
     {
       "file": "s1_f05.wav",
@@ -172,11 +172,11 @@
       "pitchHz": 165.27,
       "targetHz": 164.81,
       "pitchRatio": 0.99726,
-      "modelRMS": 0.039,
+      "modelRMS": 0.0438,
       "sourceRMS": 0.01669,
-      "trim": 2.337,
+      "trim": 2.625,
       "noiseDb": -58.5,
-      "peak": 0.33
+      "peak": 0.37
     },
     {
       "file": "s3_f07.wav",
@@ -190,11 +190,11 @@
       "pitchHz": 221.24,
       "targetHz": 220.0,
       "pitchRatio": 0.99441,
-      "modelRMS": 0.0438,
+      "modelRMS": 0.036,
       "sourceRMS": 0.01934,
-      "trim": 2.265,
+      "trim": 1.862,
       "noiseDb": -57.8,
-      "peak": 0.342
+      "peak": 0.281
     },
     {
       "file": "s2_f07.wav",
@@ -208,11 +208,11 @@
       "pitchHz": 248.03,
       "targetHz": 246.94,
       "pitchRatio": 0.99562,
-      "modelRMS": 0.036,
+      "modelRMS": 0.0466,
       "sourceRMS": 0.03734,
-      "trim": 0.964,
+      "trim": 1.248,
       "noiseDb": -58.2,
-      "peak": 0.213
+      "peak": 0.276
     },
     {
       "file": "s1_f07.wav",
@@ -226,11 +226,11 @@
       "pitchHz": 332.55,
       "targetHz": 329.63,
       "pitchRatio": 0.99122,
-      "modelRMS": 0.0466,
+      "modelRMS": 0.039,
       "sourceRMS": 0.03223,
-      "trim": 1.446,
+      "trim": 1.21,
       "noiseDb": -58.3,
-      "peak": 0.336
+      "peak": 0.281
     },
     {
       "file": "s4_f09.wav",
@@ -244,11 +244,11 @@
       "pitchHz": 185.62,
       "targetHz": 185.0,
       "pitchRatio": 0.99666,
-      "modelRMS": 0.0464,
+      "modelRMS": 0.0514,
       "sourceRMS": 0.01614,
-      "trim": 2.875,
+      "trim": 3.184,
       "noiseDb": -58.3,
-      "peak": 0.361
+      "peak": 0.4
     },
     {
       "file": "s3_f09.wav",
@@ -262,11 +262,11 @@
       "pitchHz": 248.25,
       "targetHz": 246.94,
       "pitchRatio": 0.99474,
-      "modelRMS": 0.0514,
+      "modelRMS": 0.0496,
       "sourceRMS": 0.04095,
-      "trim": 1.255,
+      "trim": 1.211,
       "noiseDb": -58.0,
-      "peak": 0.324
+      "peak": 0.312
     },
     {
       "file": "s2_f09.wav",
@@ -280,11 +280,11 @@
       "pitchHz": 277.87,
       "targetHz": 277.18,
       "pitchRatio": 0.99754,
-      "modelRMS": 0.0496,
+      "modelRMS": 0.0362,
       "sourceRMS": 0.03165,
-      "trim": 1.567,
+      "trim": 1.144,
       "noiseDb": -58.4,
-      "peak": 0.307
+      "peak": 0.224
     },
     {
       "file": "s1_f09.wav",
@@ -298,11 +298,11 @@
       "pitchHz": 371.74,
       "targetHz": 369.99,
       "pitchRatio": 0.99531,
-      "modelRMS": 0.0362,
+      "modelRMS": 0.0464,
       "sourceRMS": 0.03472,
-      "trim": 1.043,
+      "trim": 1.336,
       "noiseDb": -58.2,
-      "peak": 0.187
+      "peak": 0.239
     },
     {
       "file": "s4_f12.wav",
@@ -316,11 +316,11 @@
       "pitchHz": 221.94,
       "targetHz": 220.0,
       "pitchRatio": 0.99124,
-      "modelRMS": 0.0378,
+      "modelRMS": 0.0414,
       "sourceRMS": 0.01734,
-      "trim": 2.18,
+      "trim": 2.388,
       "noiseDb": -57.8,
-      "peak": 0.341
+      "peak": 0.373
     },
     {
       "file": "s3_f12.wav",
@@ -334,11 +334,11 @@
       "pitchHz": 296.53,
       "targetHz": 293.66,
       "pitchRatio": 0.99034,
-      "modelRMS": 0.0414,
+      "modelRMS": 0.0344,
       "sourceRMS": 0.01986,
-      "trim": 2.084,
+      "trim": 1.732,
       "noiseDb": -58.5,
-      "peak": 0.219
+      "peak": 0.182
     },
     {
       "file": "s2_f12.wav",
@@ -352,11 +352,11 @@
       "pitchHz": 331.09,
       "targetHz": 329.63,
       "pitchRatio": 0.99559,
-      "modelRMS": 0.0344,
+      "modelRMS": 0.0388,
       "sourceRMS": 0.03518,
-      "trim": 0.978,
+      "trim": 1.103,
       "noiseDb": -58.1,
-      "peak": 0.252
+      "peak": 0.284
     },
     {
       "file": "s1_f12.wav",
@@ -370,11 +370,11 @@
       "pitchHz": 444.64,
       "targetHz": 440.0,
       "pitchRatio": 0.98957,
-      "modelRMS": 0.0388,
+      "modelRMS": 0.0378,
       "sourceRMS": 0.02973,
-      "trim": 1.305,
+      "trim": 1.272,
       "noiseDb": -58.1,
-      "peak": 0.207
+      "peak": 0.202
     },
     {
       "file": "s4_f15.wav",
@@ -388,11 +388,11 @@
       "pitchHz": 262.72,
       "targetHz": 261.63,
       "pitchRatio": 0.99584,
-      "modelRMS": 0.0468,
+      "modelRMS": 0.055,
       "sourceRMS": 0.0288,
-      "trim": 1.625,
+      "trim": 1.91,
       "noiseDb": -58.1,
-      "peak": 0.444
+      "peak": 0.522
     },
     {
       "file": "s3_f15.wav",
@@ -406,11 +406,11 @@
       "pitchHz": 349.87,
       "targetHz": 349.23,
       "pitchRatio": 0.99817,
-      "modelRMS": 0.055,
+      "modelRMS": 0.0454,
       "sourceRMS": 0.05747,
-      "trim": 0.957,
+      "trim": 0.79,
       "noiseDb": -58.0,
-      "peak": 0.372
+      "peak": 0.307
     },
     {
       "file": "s2_f15.wav",
@@ -424,11 +424,11 @@
       "pitchHz": 393.51,
       "targetHz": 392.0,
       "pitchRatio": 0.99615,
-      "modelRMS": 0.0454,
+      "modelRMS": 0.0506,
       "sourceRMS": 0.04134,
-      "trim": 1.098,
+      "trim": 1.224,
       "noiseDb": -57.7,
-      "peak": 0.344
+      "peak": 0.383
     },
     {
       "file": "s1_f15.wav",
@@ -442,11 +442,11 @@
       "pitchHz": 529.43,
       "targetHz": 523.25,
       "pitchRatio": 0.98834,
-      "modelRMS": 0.0506,
+      "modelRMS": 0.0468,
       "sourceRMS": 0.02169,
-      "trim": 2.333,
+      "trim": 2.158,
       "noiseDb": -57.9,
-      "peak": 0.436
+      "peak": 0.403
     },
     {
       "file": "s4_f18.wav",
@@ -460,11 +460,11 @@
       "pitchHz": 314.79,
       "targetHz": 311.13,
       "pitchRatio": 0.98837,
-      "modelRMS": 0.0576,
+      "modelRMS": 0.0422,
       "sourceRMS": 0.02251,
-      "trim": 2.559,
+      "trim": 1.875,
       "noiseDb": -57.9,
-      "peak": 0.573
+      "peak": 0.42
     },
     {
       "file": "s3_f18.wav",
@@ -478,11 +478,11 @@
       "pitchHz": 420.72,
       "targetHz": 415.3,
       "pitchRatio": 0.98714,
-      "modelRMS": 0.0422,
+      "modelRMS": 0.0454,
       "sourceRMS": 0.04612,
-      "trim": 0.915,
+      "trim": 0.984,
       "noiseDb": -58.2,
-      "peak": 0.252
+      "peak": 0.271
     },
     {
       "file": "s2_f18.wav",
@@ -496,11 +496,11 @@
       "pitchHz": 474.26,
       "targetHz": 466.16,
       "pitchRatio": 0.98293,
-      "modelRMS": 0.0454,
+      "modelRMS": 0.0366,
       "sourceRMS": 0.02276,
-      "trim": 1.995,
+      "trim": 1.608,
       "noiseDb": -58.5,
-      "peak": 0.577
+      "peak": 0.465
     },
     {
       "file": "s1_f18.wav",
@@ -514,11 +514,11 @@
       "pitchHz": 629.7,
       "targetHz": 622.25,
       "pitchRatio": 0.98818,
-      "modelRMS": 0.0366,
+      "modelRMS": 0.0576,
       "sourceRMS": 0.04488,
-      "trim": 0.816,
+      "trim": 1.284,
       "noiseDb": -58.2,
-      "peak": 0.277
+      "peak": 0.436
     },
     {
       "file": "s4_f21.wav",
@@ -532,11 +532,11 @@
       "pitchHz": 372.38,
       "targetHz": 369.99,
       "pitchRatio": 0.99359,
-      "modelRMS": 0.0462,
+      "modelRMS": 0.0496,
       "sourceRMS": 0.03081,
-      "trim": 1.5,
+      "trim": 1.61,
       "noiseDb": -58.0,
-      "peak": 0.356
+      "peak": 0.382
     },
     {
       "file": "s3_f21.wav",
@@ -550,11 +550,11 @@
       "pitchHz": 498.27,
       "targetHz": 493.88,
       "pitchRatio": 0.99119,
-      "modelRMS": 0.0496,
+      "modelRMS": 0.0416,
       "sourceRMS": 0.03771,
-      "trim": 1.315,
+      "trim": 1.103,
       "noiseDb": -58.4,
-      "peak": 0.224
+      "peak": 0.188
     },
     {
       "file": "s2_f21.wav",
@@ -568,11 +568,11 @@
       "pitchHz": 560.67,
       "targetHz": 554.37,
       "pitchRatio": 0.98876,
-      "modelRMS": 0.0416,
+      "modelRMS": 0.0446,
       "sourceRMS": 0.03024,
-      "trim": 1.376,
+      "trim": 1.475,
       "noiseDb": -58.6,
-      "peak": 0.395
+      "peak": 0.423
     },
     {
       "file": "s1_f21.wav",
@@ -586,11 +586,11 @@
       "pitchHz": 750.28,
       "targetHz": 739.99,
       "pitchRatio": 0.98628,
-      "modelRMS": 0.0446,
+      "modelRMS": 0.0462,
       "sourceRMS": 0.05149,
-      "trim": 0.866,
+      "trim": 0.897,
       "noiseDb": -58.2,
-      "peak": 0.379
+      "peak": 0.392
     },
     {
       "file": "s4_f24.wav",
@@ -604,11 +604,11 @@
       "pitchHz": 441.79,
       "targetHz": 440.0,
       "pitchRatio": 0.99595,
-      "modelRMS": 0.043,
+      "modelRMS": 0.0372,
       "sourceRMS": 0.01813,
-      "trim": 2.371,
+      "trim": 2.052,
       "noiseDb": -57.4,
-      "peak": 0.426
+      "peak": 0.368
     },
     {
       "file": "s3_f24.wav",
@@ -622,11 +622,11 @@
       "pitchHz": 592.36,
       "targetHz": 587.33,
       "pitchRatio": 0.99151,
-      "modelRMS": 0.0372,
+      "modelRMS": 0.0486,
       "sourceRMS": 0.0463,
-      "trim": 0.803,
+      "trim": 1.05,
       "noiseDb": -58.4,
-      "peak": 0.348
+      "peak": 0.455
     },
     {
       "file": "s2_f24.wav",
@@ -640,11 +640,11 @@
       "pitchHz": 667.56,
       "targetHz": 659.26,
       "pitchRatio": 0.98755,
-      "modelRMS": 0.0486,
+      "modelRMS": 0.042,
       "sourceRMS": 0.04504,
-      "trim": 1.079,
+      "trim": 0.933,
       "noiseDb": -58.2,
-      "peak": 0.67
+      "peak": 0.579
     },
     {
       "file": "s1_f24.wav",
@@ -658,11 +658,11 @@
       "pitchHz": 887.74,
       "targetHz": 880.0,
       "pitchRatio": 0.99128,
-      "modelRMS": 0.042,
+      "modelRMS": 0.043,
       "sourceRMS": 0.04224,
-      "trim": 0.994,
+      "trim": 1.018,
       "noiseDb": -58.1,
-      "peak": 0.312
+      "peak": 0.319
     },
     {
       "file": "s4_f27.wav",
@@ -676,11 +676,11 @@
       "pitchHz": 533.09,
       "targetHz": 523.25,
       "pitchRatio": 0.98154,
-      "modelRMS": 0.0254,
+      "modelRMS": 0.046,
       "sourceRMS": 0.01838,
-      "trim": 1.382,
+      "trim": 2.503,
       "noiseDb": -58.0,
-      "peak": 0.236
+      "peak": 0.427
     },
     {
       "file": "s3_f27.wav",
@@ -694,11 +694,11 @@
       "pitchHz": 701.1,
       "targetHz": 698.46,
       "pitchRatio": 0.99623,
-      "modelRMS": 0.046,
+      "modelRMS": 0.0184,
       "sourceRMS": 0.05136,
-      "trim": 0.896,
+      "trim": 0.358,
       "noiseDb": -58.2,
-      "peak": 0.39
+      "peak": 0.156
     },
     {
       "file": "s2_f27.wav",
@@ -712,11 +712,11 @@
       "pitchHz": 790.27,
       "targetHz": 783.99,
       "pitchRatio": 0.99205,
-      "modelRMS": 0.0184,
+      "modelRMS": 0.0688,
       "sourceRMS": 0.05377,
-      "trim": 0.342,
+      "trim": 1.279,
       "noiseDb": -58.4,
-      "peak": 0.128
+      "peak": 0.477
     },
     {
       "file": "s1_f27.wav",
@@ -730,11 +730,11 @@
       "pitchHz": 1053.75,
       "targetHz": 1046.5,
       "pitchRatio": 0.99312,
-      "modelRMS": 0.0688,
+      "modelRMS": 0.0254,
       "sourceRMS": 0.03547,
-      "trim": 1.94,
+      "trim": 0.716,
       "noiseDb": -57.3,
-      "peak": 0.661
+      "peak": 0.244
     },
     {
       "file": "s4_f30.wav",
@@ -748,11 +748,11 @@
       "pitchHz": 662.98,
       "targetHz": 622.25,
       "pitchRatio": 0.93857,
-      "modelRMS": 0.0304,
+      "modelRMS": 0.0526,
       "sourceRMS": 0.05682,
-      "trim": 0.535,
+      "trim": 0.926,
       "noiseDb": -57.8,
-      "peak": 0.228
+      "peak": 0.395
     },
     {
       "file": "s3_f30.wav",
@@ -766,11 +766,11 @@
       "pitchHz": 882.4,
       "targetHz": 830.61,
       "pitchRatio": 0.94131,
-      "modelRMS": 0.0526,
+      "modelRMS": 0.0536,
       "sourceRMS": 0.03406,
-      "trim": 1.544,
+      "trim": 1.574,
       "noiseDb": -58.4,
-      "peak": 0.426
+      "peak": 0.434
     },
     {
       "file": "s2_f30.wav",
@@ -784,11 +784,11 @@
       "pitchHz": 993.49,
       "targetHz": 932.33,
       "pitchRatio": 0.93843,
-      "modelRMS": 0.0536,
+      "modelRMS": 0.0534,
       "sourceRMS": 0.06203,
-      "trim": 0.864,
+      "trim": 0.861,
       "noiseDb": -58.2,
-      "peak": 0.302
+      "peak": 0.301
     },
     {
       "file": "s1_f30.wav",
@@ -802,11 +802,11 @@
       "pitchHz": 1329.5,
       "targetHz": 1244.51,
       "pitchRatio": 0.93607,
-      "modelRMS": 0.0534,
+      "modelRMS": 0.0304,
       "sourceRMS": 0.03668,
-      "trim": 1.456,
+      "trim": 0.829,
       "noiseDb": -56.8,
-      "peak": 0.749
+      "peak": 0.426
     }
   ]
 }
