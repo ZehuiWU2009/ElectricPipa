@@ -71,10 +71,10 @@ final class AudioEngine: ObservableObject {
     /// adapt to the actual output rate, so one cache entry serves every rate.
     private var kitModel: PipaKitModel?
 
-    /// The recorded stopped notes, read once in the background.
+    /// The stage-3 recorded notes, read once in the background.
     ///
-    /// Reading them takes long enough to be felt on the main thread: twelve
-    /// recordings of eight seconds each, and each one has to be measured before
+    /// Reading them takes long enough to be felt on the main thread: forty-four
+    /// recordings of 4.3 seconds each, and each one has to be measured before
     /// it can be played at the right pitch. The reading starts as soon as the
     /// engine exists, so that turning the setting on is instant.
     private var recordedNotes: PipaRecordedNotes?
@@ -110,8 +110,8 @@ final class AudioEngine: ObservableObject {
     /// Whether the recorded stopped notes are played where a recording exists.
     ///
     /// The fitted model covers all 128 positions. The recordings are the real
-    /// instrument at three positions per string, and this switch lets them
-    /// answer for the frets around each of those anchors.
+    /// instrument at eleven frets per string, and this switch lets them answer
+    /// for the fret nearest each one.
     ///
     /// On by default. The recordings load in the background; until they arrive
     /// the fitted model answers, and the kernel is rebuilt once they are ready.
@@ -373,7 +373,7 @@ final class AudioEngine: ObservableObject {
         if let model = loadKitModel() {
             activeModel = .measured
             let synth = PipaKitSynth(model: model, sampleRate: sampleRate)
-            // The recorded stopped notes were read in the background when the
+            // The stage-3 recordings were read in the background when the
             // engine was made. If they have not arrived yet, the setting waits
             // for them rather than blocking the main thread here.
             if usesRecordedFrettedNotes {
@@ -393,7 +393,7 @@ final class AudioEngine: ObservableObject {
 
     /// Read the recorded stopped notes away from the main thread.
     ///
-    /// The reading is a few hundred megabytes of audio and a measurement of
+    /// The reading is a few tens of megabytes of audio and a measurement of
     /// every note, which is far too much to do while the view is waiting.
     private func loadRecordedNotesInBackground() {
         guard !recordedNotesLoading, recordedNotes == nil else { return }

@@ -65,15 +65,14 @@ var worst = 0.0
 var shortestTail = 999.0
 
 for stringIndex in 0..<4 {
-    for (position, fret) in [(PipaRecordedNotes.Position.low, 5),
-                              (.mid, 12), (.high, 24)] {
+    for fret in PipaRecordedNotes.frets {
         // The app reads the note and measures its pitch itself.
         let notes = PipaRecordedNotes()
         notes.loadFromDisk(root: URL(fileURLWithPath: CommandLine.arguments.count > 1
                                      ? CommandLine.arguments[1]
                                      : "/Users/lujing/Downloads/wzh/ElectricPipa"))
-        guard let note = notes.note(string: stringIndex, position: position) else {
-            print("  \(stringLabels[stringIndex]) \(position): 读不到")
+        guard let note = notes.note(string: stringIndex, fret: fret) else {
+            print("  \(stringLabels[stringIndex]) f\(fret): 读不到")
             continue
         }
         let target = openFrequencies[stringIndex] * pow(2, Double(fret) / 12)

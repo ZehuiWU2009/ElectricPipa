@@ -19,27 +19,10 @@ final class PipaKitSynth: PipaSoundEngine {
     static let stringCount = 4
     static let fretCount = PipaKitModel.fretsPerString
 
-    /// The stopped positions that were recorded in the earlier stopped-note
-    /// set, and the fret each one stands in for (low/mid/high = fifth, twelfth,
-    /// twenty-fourth fret).
-    static let recordedFretForPosition: [PipaRecordedNotes.Position: Int] = [
-        .low: 5, .mid: 12, .high: 24
-    ]
-
-    /// Each recorded position and how many semitones either side of its anchor
-    /// the recording covers. The middle position reaches six semitones so that
-    /// fret 18 (pin 12) is covered: it sits exactly between the middle and high
-    /// anchors and was the only stopped position that fell into the gap and
-    /// dropped back to the fitted model. Six semitones is still within the
-    /// stretch the recording was measured to tolerate; the high anchor stays
-    /// at five so the top of the range is not pulled in.
-    static let recordedAnchors: [(fret: Int, position: PipaRecordedNotes.Position, coverage: Int)] = [
-        (5, .low, 5), (12, .mid, 6), (24, .high, 5)
-    ]
-
-    /// Default coverage for a recorded anchor. Kept for callers that reason
-    /// about the recording layout; the anchors above carry their own reach.
-    static let recordedCoverage = 5
+    /// The eleven frets recorded on every string in the stage-3 session.
+    /// Every fret in the app uses the recording at the nearest one of these,
+    /// at most two semitones away, so the playback-rate correction stays small.
+    static let recordedFrets: [Int] = PipaRecordedNotes.frets
 
     private var recordedNotes: PipaRecordedNotes?
     private var recordedPlayer: PipaRecordedPlayer?
@@ -107,14 +90,15 @@ final class PipaKitSynth: PipaSoundEngine {
         diagnosticPluckCount += 1
         let clampedFret = max(0, min(fret, Self.fretCount - 1))
 
-        // The optional recorded stopped notes still sit above the model where
-        // one exists; the model handles every other position itself.
-        if usesRecordedFrettedNotes,
-           let recorded = recordedPosition(for: clampedFret),
-           let player = recordedPlayer {
-            let ratio = recordedPitchRatio(string: string, fret: clampedFret, position: recorded)
-            if player.pluck(string: string, position: recorded, velocity: velocity,
-                            pitchRatio: ratio) {
+        // Where a stage-3 recording exists, it answers for the nearest fret.
+        // The model handles everything if the recordings have not loaded or
+        // the player has switched them off.
+        if usesRecordedFrettedNotes, let player = recordedPlayer {
+            let recorded = PipaRecordedNotes.nearestFret(for: clampedFret)
+            let ratio = recordedPitchRatio(string: string, fret: clampedFret,
+                                           recordedFret: recorded)
+            if player.pluck(string: string, recordedFret: recorded,
+                            velocity: velocity, pitchRatio: ratio) {
                 exciteOthers(string: string, velocity: velocity)
                 return
             }
@@ -131,34 +115,19 @@ final class PipaKitSynth: PipaSoundEngine {
         exciteOthers(string: string, velocity: velocity)
     }
 
-    /// The recorded position a fret lands on, if any. A recording covers
-    /// within `recordedCoverage` semitones of its anchor.
-    private func recordedPosition(for fret: Int) -> PipaRecordedNotes.Position? {
-        guard fret > 0 else { return nil }
-        var best: (position: PipaRecordedNotes.Position, distance: Int)?
-        for anchor in Self.recordedAnchors {
-            let distance = abs(anchor.fret - fret)
-            guard distance <= anchor.coverage else { continue }
-            if best == nil || distance < best!.distance {
-                best = (anchor.position, distance)
-            }
-        }
-        return best?.position
-    }
-
-    private func recordedPitchRatio(string: Int, fret: Int, position: PipaRecordedNotes.Position) -> Double {
+    private func recordedPitchRatio(string: Int, fret: Int, recordedFret: Int) -> Double {
         guard let notes = recordedNotes,
-              let note = notes.note(string: string, position: position),
+              let note = notes.note(string: string, fret: recordedFret),
               note.frequency > 0 else { return 1.0 }
         let target = PipaTuning.frequency(string: string, fret: fret)
         guard target > 0 else { return 1.0 }
         return target / note.frequency
     }
 
-    /// Take the recorded stopped notes, which were read elsewhere.
+    /// Take the recorded notes, which were read elsewhere.
     func attachRecordedNotes(_ notes: PipaRecordedNotes) {
         recordedNotes = notes
-        recordedPlayer = PipaRecordedPlayer(notes: notes)
+        recordedPlayer = PipaRecordedPlayer(notes: notes, sampleRate: sampleRate)
         recordedNoteCount = notes.loadedCount
         recordedNoteError = notes.loadError
     }

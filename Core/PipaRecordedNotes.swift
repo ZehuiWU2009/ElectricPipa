@@ -1,20 +1,17 @@
 // Created by Zehui Wu (吴泽荟) on 2026/12/10.
 //
-//  The recorded stopped notes, kept as they were recorded.
+//  The recorded notes played for each fret, taken from the stage-3 session.
 //
-//  The modal model covers the four open strings. Above the open string every
-//  note in the app used to be that model shifted up by the number of frets,
-//  which is a rule rather than a measurement. These are the real notes: four
-//  strings, three stopped positions on each, two takes of every position,
-//  recorded on the instrument itself.
+//  Stage 3 (ZOOM0041-0046) recorded the real instrument at eleven frets on
+//  every string, three takes each. One take per position was selected for
+//  pitch and tail noise, cleaned of mains hum and tail hiss, cut to 4.3 s,
+//  and levelled to the 2.0.0 model at the same position. The app only has to
+//  read those files and play them; no filtering happens on launch.
 //
-//  The positions are labelled low, middle and high. They do not name a fret
-//  number: what was recorded is the sound of a finger at that place on the
-//  string, and the app decides which fret a note belongs to.
-//
-//  The samples are played inside the app's own render loop rather than
-//  through a separate player, so the mix goes through one path and the
-//  master gain applies to them as it does to everything else.
+//  Each fret in the app maps to the nearest recorded fret, at most two
+//  semitones away. Pitch is brought onto the app's note name with a small
+//  playback-rate correction, so a note never stretches more than a few
+//  percent and neighbouring frets keep the same timbre.
 
 import Foundation
 
@@ -24,11 +21,7 @@ struct RecordedNote {
     /// Left and right channels, interleaved: left, right, left, right.
     let samples: [Float]
 
-    /// The pitch the note was recorded at, in Hz.
-    ///
-    /// This is measured from the recording itself rather than taken from the
-    /// name of the position, because a finger a little to one side of the
-    /// fret puts the note a few cents away from where the app would put it.
+    /// The pitch the note was recorded at, in Hz, measured from the samples.
     let frequency: Double
 
     /// How many frames the note holds.
@@ -38,97 +31,52 @@ struct RecordedNote {
     var duration: Double { Double(frameCount) / PipaRecordedNotes.sampleRate }
 }
 
-/// The recorded stopped notes, and the way to reach them.
+/// The stage-3 recorded notes, indexed by string and fret.
 ///
-/// The layout is fixed: four strings, three positions, one take each. The
-/// notes are reached from the render thread, so every lookup here is a plain
+/// The notes are reached from the render thread, so every lookup is a plain
 /// array read: no allocation and no lock on the audio path.
 final class PipaRecordedNotes: @unchecked Sendable {
 
     /// The sample rate every recorded file is at.
     static let sampleRate: Double = 48000
 
-    /// The stopped positions the recordings cover.
-    ///
-    /// The names are the ones the recording used. They do not name frets.
-    enum Position: Int, CaseIterable {
-        case low = 0
-        case mid = 1
-        case high = 2
+    /// The eleven frets that were recorded on every string:
+    /// open, xiang 5, pin 1/3/6/9/12/15/18/21/24.
+    static let frets: [Int] = [0, 5, 7, 9, 12, 15, 18, 21, 24, 27, 30]
 
-        var label: String {
-            switch self {
-            case .low: return "低把位"
-            case .mid: return "中把位"
-            case .high: return "高把位"
-            }
-        }
-    }
+    /// `notes[string][fret]`, with the string index in the app's order:
+    /// 0 is Chan (thickest), 3 is Zi (thinnest).
+    private var notes: [[RecordedNote?]]
 
-    /// The takes that were recorded.
-    ///
-    /// Only the third take is used. It was the one the comparison was made
-    /// against, and it sits within a few cents of the pitch the position
-    /// stands for; the first take is up to twenty-five cents away, which
-    /// would put the app out of tune wherever the recording was placed.
-    static let takes: [Int] = [3]
-
-    /// `notes[string][position][takeIndex]`, with the string index in the app's
-    /// order: 0 is the Chan string, the thickest.
-    private var notes: [[[RecordedNote]]]
-
-    /// Whether the samples were found and loaded.
     private(set) var isLoaded = false
-
-    /// How many notes came in.
     private(set) var loadedCount: Int = 0
-
-    /// Why the samples are missing, when they are.
     private(set) var loadError: String?
 
     init() {
-        // The three levels are built one at a time. Filling an array of
-        // arrays with `repeating:` would give every slot the same array, and
-        // writing a note into one of them would write into all of them.
-        var built: [[[RecordedNote]]] = []
-        for _ in 0..<PipaKitSynth.stringCount {
-            var perPosition: [[RecordedNote]] = []
-            for _ in Position.allCases {
-                perPosition.append(Array(repeating: RecordedNote(samples: [], frequency: 0),
-                                         count: Self.takes.count))
-            }
-            built.append(perPosition)
+        notes = (0..<PipaKitSynth.stringCount).map { _ in
+            Array(repeating: nil, count: PipaKitModel.fretsPerString)
         }
-        notes = built
     }
 
-    /// Load every recorded note.
-    ///
-    /// Returns the number of notes that came in. A missing file is reported
-    /// rather than thrown: the app can still play the shifted model, and the
-    /// difference is worth knowing about.
+    /// Load every recorded note from the app bundle.
     @discardableResult
     func load() -> Int {
         guard !isLoaded else { return 0 }
         var count = 0
         for string in 0..<PipaKitSynth.stringCount {
-            for position in Position.allCases {
-                for (takeIndex, take) in Self.takes.enumerated() {
-                    let name = String(format: "%@_%@_take%02d_long",
-                                      Self.stringLabel(string),
-                                      Self.positionLabel(position),
-                                      take)
-                    guard let url = Self.resourceURL(named: name, extension: "wav") else {
-                        loadError = loadError ?? "找不到录音 \(name).wav"
-                        continue
-                    }
-                    do {
-                        let note = try Self.readNote(from: url)
-                        notes[string][position.rawValue][takeIndex] = note
-                        count += 1
-                    } catch {
-                        loadError = loadError ?? "读不出 \(name).wav: \(error)"
-                    }
+            for fret in Self.frets {
+                let name = Self.fileName(string: string, fret: fret)
+                guard let url = Self.resourceURL(named: name) else {
+                    loadError = loadError ?? "找不到录音 \(name).wav"
+                    continue
+                }
+                do {
+                    notes[string][fret] = try Self.readNote(
+                        from: url,
+                        expected: PipaTuning.frequency(string: string, fret: fret))
+                    count += 1
+                } catch {
+                    loadError = loadError ?? "读不出 \(name).wav: \(error)"
                 }
             }
         }
@@ -137,30 +85,23 @@ final class PipaRecordedNotes: @unchecked Sendable {
         return count
     }
 
-    /// Load every recorded note from a directory on disk.
-    ///
-    /// The app reads the notes from its own bundle; this is the same thing for
-    /// the check that runs outside the app.
+    /// Load every recorded note from a directory on disk, for command-line checks.
     @discardableResult
     func loadFromDisk(root: URL) -> Int {
         guard !isLoaded else { return 0 }
         var count = 0
         for string in 0..<PipaKitSynth.stringCount {
-            for position in Position.allCases {
-                for (takeIndex, take) in Self.takes.enumerated() {
-                    let name = String(format: "%@_%@_take%02d_long",
-                                      Self.stringLabel(string),
-                                      Self.positionLabel(position),
-                                      take)
-                    let url = root.appendingPathComponent("Core/RecordedNotes/\(name).wav")
-                    guard FileManager.default.fileExists(atPath: url.path) else { continue }
-                    do {
-                        let note = try Self.readNote(from: url)
-                        notes[string][position.rawValue][takeIndex] = note
-                        count += 1
-                    } catch {
-                        loadError = loadError ?? "读不出 \(name).wav: \(error)"
-                    }
+            for fret in Self.frets {
+                let name = Self.fileName(string: string, fret: fret)
+                let url = root.appendingPathComponent("Core/RecordedNotes/\(name).wav")
+                guard FileManager.default.fileExists(atPath: url.path) else { continue }
+                do {
+                    notes[string][fret] = try Self.readNote(
+                        from: url,
+                        expected: PipaTuning.frequency(string: string, fret: fret))
+                    count += 1
+                } catch {
+                    loadError = loadError ?? "读不出 \(name).wav: \(error)"
                 }
             }
         }
@@ -169,61 +110,49 @@ final class PipaRecordedNotes: @unchecked Sendable {
         return count
     }
 
-    /// The recorded note for a string and position.
-    ///
-    /// Only the third take is loaded, so there is no take to alternate and no
-    /// shared counter to guard. This is called from the render thread on every
-    /// pluck; the old version built a filtered array and took an NSLock here,
-    /// neither of which belongs on the audio path.
-    func next(string: Int, position: Position) -> RecordedNote? {
-        note(string: string, position: position)
+    /// The recorded note at an exact recorded fret, if any.
+    func note(string: Int, fret: Int) -> RecordedNote? {
+        guard notes.indices.contains(string),
+              notes[string].indices.contains(fret) else { return nil }
+        guard let note = notes[string][fret], note.frameCount > 0 else { return nil }
+        return note
     }
 
-    /// The same lookup, without the alternate-take name on it.
-    func note(string: Int, position: Position) -> RecordedNote? {
-        guard string >= 0, string < notes.count else { return nil }
-        guard let note = notes[string][position.rawValue].first else { return nil }
-        return note.frameCount > 0 ? note : nil
-    }
-
-    /// Whether a string and position has a recorded note at all.
-    func hasNote(string: Int, position: Position) -> Bool {
-        guard string >= 0, string < notes.count else { return false }
-        return !notes[string][position.rawValue].isEmpty
+    /// The recorded fret nearest a requested fret.
+    static func nearestFret(for fret: Int) -> Int {
+        var best = frets[0]
+        var distance = Int.max
+        for candidate in frets {
+            let d = abs(candidate - fret)
+            if d < distance {
+                distance = d
+                best = candidate
+            }
+        }
+        return best
     }
 
     // MARK: - Resources
 
-    /// The file name stem for a string, in the app's order.
-    private static func stringLabel(_ string: Int) -> String {
-        // The recordings number the strings from the thin one, which is the
-        // opposite of the engine.
+    /// The file name stem for a string and fret, in the app's order.
+    private static func fileName(string: Int, fret: Int) -> String {
+        // The recordings number the strings from the thin one, the opposite
+        // of the engine's order.
+        let label: String
         switch string {
-        case 0: return "s4"
-        case 1: return "s3"
-        case 2: return "s2"
-        default: return "s1"
+        case 0: label = "s4"
+        case 1: label = "s3"
+        case 2: label = "s2"
+        default: label = "s1"
         }
+        return String(format: "%@_f%02d", label, fret)
     }
 
-    private static func positionLabel(_ position: Position) -> String {
-        switch position {
-        case .low: return "low"
-        case .mid: return "mid"
-        case .high: return "high"
-        }
-    }
-
-    /// Find a resource in the bundle, wherever it was put.
-    static func resourceURL(named name: String, extension ext: String) -> URL? {
-        if let url = Bundle.main.url(forResource: name, withExtension: ext) {
+    static func resourceURL(named name: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "wav") {
             return url
         }
-        if let url = Bundle.main.url(forResource: name, withExtension: ext,
-                                     subdirectory: "Fretted") {
-            return url
-        }
-        if let url = Bundle.main.url(forResource: name, withExtension: ext,
+        if let url = Bundle.main.url(forResource: name, withExtension: "wav",
                                      subdirectory: "RecordedNotes") {
             return url
         }
@@ -232,8 +161,8 @@ final class PipaRecordedNotes: @unchecked Sendable {
 
     // MARK: - Reading
 
-    /// Read a 24-bit stereo WAV into interleaved floats.
-    private static func readNote(from url: URL) throws -> RecordedNote {
+    /// Read a PCM WAV into interleaved floats and measure its pitch.
+    private static func readNote(from url: URL, expected: Double) throws -> RecordedNote {
         let data = try Data(contentsOf: url)
         guard data.count > 44 else { throw NoteError.fileTooShort }
 
@@ -278,30 +207,23 @@ final class PipaRecordedNotes: @unchecked Sendable {
                                                                  format: format)
             }
         }
-        // The take carries a steady mains hum that is inaudible under the
-        // note but reads as a small buzz in the tail. Strip it once here,
-        // off the audio thread, before measuring the pitch and before the
-        // samples are ever played.
-        let clean = PipaHumFilter.removeHumInterleaved(output, channels: Int(channels))
-        let frequency = Self.measureFrequency(clean, sampleRate: Self.sampleRate)
-        return RecordedNote(samples: clean, frequency: frequency)
+        let frequency = measureFrequency(output, sampleRate: Self.sampleRate, expected: expected)
+        return RecordedNote(samples: output, frequency: frequency)
     }
 
-    /// The pitch of a recorded note, from its own autocorrelation.
+    /// The pitch of a recorded note, measured near the fret it was taken at.
     ///
-    /// The correlation is done in the time domain over the lags that matter.
-    /// The whole range between sixty and nine hundred hertz is covered, which
-    /// is a few hundred lags, and the work is a few tens of millions of
-    /// multiply-adds — a moment of work, done once when the note is loaded
-    /// and never again. A transform would be faster in principle and was
-    /// tried first, but the version that came out chose the wrong peak on
-    /// notes whose second partial is the loudest, and a wrong pitch here
-    /// means every recorded note plays out of tune.
-    private static func measureFrequency(_ interleaved: [Float], sampleRate: Double) -> Double {
+    /// The lag search is limited to within three semitones of the expected
+    /// pitch. On high frets the second period of a wave can correlate almost
+    /// as strongly as the first, and an unbounded search picks it and reports
+    /// an octave too low; knowing which fret a file belongs to removes that
+    /// ambiguity while still measuring the real pitch of the take.
+    private static func measureFrequency(_ interleaved: [Float], sampleRate: Double,
+                                         expected: Double) -> Double {
         let frames = interleaved.count / 2
         let a = Int(0.08 * sampleRate)
         let b = min(Int(0.7 * sampleRate), frames)
-        guard b - a > 1024 else { return 0 }
+        guard b - a > 1024, expected > 0 else { return expected }
 
         var mono = [Float](repeating: 0, count: b - a)
         var mean: Float = 0
@@ -312,44 +234,36 @@ final class PipaRecordedNotes: @unchecked Sendable {
             mono[i] = interleaved[(a + i) * 2] - mean
             energy += mono[i] * mono[i]
         }
-        guard energy > 0 else { return 0 }
+        guard energy > 0 else { return expected }
 
-        let lowestLag = max(1, Int(sampleRate / 900))
-        let highestLag = min(Int(sampleRate / 60), mono.count - 1)
-        guard highestLag > lowestLag else { return 0 }
+        let lowestLag = max(1, Int(sampleRate / (expected * pow(2, 3.0 / 12.0))))
+        let highestLag = min(Int(sampleRate / (expected * pow(2, -3.0 / 12.0))), mono.count - 1)
+        guard highestLag > lowestLag else { return expected }
 
         var bestLag = lowestLag
         var bestValue = -Double.greatestFiniteMagnitude
         for lag in lowestLag...highestLag {
-            var sum = 0.0
-            for i in 0..<(mono.count - lag) {
-                sum += Double(mono[i]) * Double(mono[i + lag])
-            }
+            let sum = correlation(mono, at: lag)
             if sum > bestValue {
                 bestValue = sum
                 bestLag = lag
             }
         }
-        guard bestLag > 0 else { return 0 }
+        guard bestLag > 0 else { return expected }
 
-        // The peak is paraboled through so that the lag is finer than one
-        // sample, which at these frequencies is worth several cents.
         var shift = 0.0
         if bestLag > lowestLag, bestLag < highestLag {
             let before = correlation(mono, at: bestLag - 1)
-            let at = bestValue
             let after = correlation(mono, at: bestLag + 1)
-            let denominator = before - 2 * at + after
+            let denominator = before - 2 * bestValue + after
             if abs(denominator) > 1e-20 {
                 let candidate = 0.5 * (before - after) / denominator
-                // A parabola that leans outside the peak is not a peak.
                 if abs(candidate) < 1 { shift = candidate }
             }
         }
         return sampleRate / (Double(bestLag) + shift)
     }
 
-    /// The correlation of a signal with itself at one lag.
     private static func correlation(_ samples: [Float], at lag: Int) -> Double {
         guard lag > 0, lag < samples.count else { return 0 }
         var sum = 0.0
@@ -359,7 +273,6 @@ final class PipaRecordedNotes: @unchecked Sendable {
         return sum
     }
 
-    /// Read a 24-bit stereo WAV into interleaved floats.
     private static func decode(_ data: Data, _ offset: Int, bits: Int, format: UInt16) -> Float {
         if format == 3 && bits == 32 {
             return Float(bitPattern: readUInt32(data, offset))

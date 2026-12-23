@@ -110,7 +110,7 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **The recorded stopped notes stay as an option.**
 
-- The twelve stopped takes integrated in v2.21–v2.23 remain: three positions per string — the fifth, twelfth and twenty-fourth — played inside the same render loop and stretched by resampling onto the pitch the app names, each covering every fret within five semitones of its anchor, so that 28 of the 31 stopped positions come from a recording. The switch is on by default. Since v2.25 those three positions are also measured anchors of the 2.0.0 model, each with its final6 layer, so the switch compares the recording against a fitted note at the same position instead of covering for a shifted open string
+- Since v2.28 the recorded voice uses the stage-3 session: eleven measured frets on every string, 44 recordings in all, played inside the same render loop and stretched by at most two semitones onto the pitch the app names. The switch is on by default. Those eleven frets are also the measured anchors of the 2.0.0 model, each with its final6 layer, so the switch compares the recording against a fitted note at the same position
 - The waveguide stays in the app as the second model, switchable in the playing settings and taking over if the kit resources fail to load. The event queue, the roll clock and the render block are shared, so the choice is made once at start-up and nothing in the audio path branches per sample.
 
 ### Contribution 5 · The techniques both models share
@@ -566,15 +566,21 @@ Each round below was driven by something the previous round could not do. The fi
 - Pin 12 was the one stopped position that fell between two recorded anchors. The middle take reached as far as fret 17 and the high take began at fret 19, so fret 18 alone fell back to the fitted model while its neighbours played the real instrument. I widened the middle take to six semitones so pin 12 plays the recording too. All four strings now climb cleanly from pin 11 through pin 12 to pin 13, and the top of the range is untouched.
 - The takes carry a steady hum near 48.8 Hz from the recorder. It sat under the note but came through in the tail as a small electrical buzz, in both the recorded notes and the final6 residual. A fourth-order high-pass at 100 Hz now runs over each buffer once, forward and back, at load time and off the audio thread. It takes the hum band down by about 20 dB and leaves every note's fundamental alone; the lowest stopped note loses under half a decibel. There is no phase shift to move the attack, and nothing new runs while playing.
 
+### v2.28 · The stage-3 recordings become the recorded voice (2026-12-23)
+
+- The recorded voice now comes from the stage-3 session (ZOOM0041–0046) instead of the three-position takes of v2.21. That session measured eleven frets on every string — open, xiang 5, and pin 1/3/6/9/12/15/18/21/24 — three takes each. One take per position was chosen by pitch accuracy and tail noise, giving 44 recordings. Every fret in the app uses the nearest one, at most two semitones away, so the playback-rate correction stays within roughly 12% instead of the former 41%, and the four timbre jumps at the old anchor boundaries disappear.
+- Each recording is cut to 4.3 s with 0.05 s of silence before the attack, cleaned of the recorder hum and the broad tail hiss off line, and levelled to the 2.0.0 model at the same position so the seam has no loudness step. The bundle replaces twelve 8 s takes with forty-four 4.3 s takes, 34.6 MB in place of 25.7 MB.
+- `PipaRecordedPlayer` now knows the real output sample rate and advances its playhead by `48000 / outputRate` as well as the pitch correction. Previously it assumed 48 kHz no matter what the device produced; if the session fell back to 44.1 kHz, the model stayed in tune while every recorded note played about 145 cents flat. Verified at both 48 kHz and 44.1 kHz: the two now agree within 0.1 cent.
+
 ## Known Limitations / To Be Improved
 
-- The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The stopped strings are covered by three positions per string rather than by the whole range, so the notes between those positions still follow a rule rather than a measurement
+- The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The recorded voice covers eleven frets per string; the notes between them are played from the nearest recording with a small pitch correction, not from their own take
 - The modal model is measured at 44 of its 128 positions, eleven per string; the other 80 are interpolated between those anchors, and the four at fret 25 reuse fret 24's timbre raised a semitone. Its measurements — and its attack layer — hold on the 44 anchors only: the fitting report warns that the 44-position metrics cannot be extrapolated to the other 84, and I do not claim them there. Those 84 notes play the pure 2.0.0 recipe, without a recorded attack layer
 - The final6 attack layer is a residual rather than a model: 3 s of the difference between a take and its harmonic reconstruction, resampled onto the fitted note's pitch, carrying the pick noise and the sympathetic and body resonance the sine sum lacks. It is sampled sound, 12.7 MB for the 44 anchors, and five of those anchors (fret 21 on all four strings, fret 9 on the third) borrow a healthy neighbour's layer because their own steady state sits near the noise floor. Measured against the recording it improves the first-15 ms energy error and the spectral flatness, while the first-4 ms error is slightly worse than the plain 2.0.0 note (4.02 against 3.11 dB). Acceptance is by my ear alone: one listener, no blind ABX test, and no listening test by others
 - The chain's tail measurement on the second string overshoots: with the layer its non-harmonic share reaches 48% against the recording's 35.2%, possibly over-compensated there. One listening pass did not flag it as a problem, and it stays as a recorded caveat
 - The layer's gain (1.5 × 1.6), onset threshold (20% of peak), 3 s length and 2.85 s fade are frozen values of the final6 chain, kept because they passed listening. A parameterised 9 KB version of the attack was tried and not shipped: its white-noise texture was heard as sandy and its flatness error stayed at 0.1307 against final6's 0.0218
 - The model synthesises at the nominal equal-tempered pitch, while some takes it was fitted from are not at nominal: on the third string fret 21 all three takes peak near 657 Hz against a nominal 698 Hz, and the fret-24 takes are offset as well. Comparisons at those anchors therefore include a pitch difference. The fit keeps target pitch on purpose; the fourth string's fret 18 keeps its own accepted dedicated fit
-- The twelve optional recorded stopped takes and their level trims are those of v2.21–v2.23: each covers every fret within five semitones of its anchor, trimmed to the level of the earlier model path within 2.7 dB. With the 2.0.0 notes under them those trims are no longer matched to the current path by construction, so the switch is for comparing the two by ear rather than for blending them
+- The 44 optional stage-3 recordings are levelled to the 2.0.0 model at the same eleven frets, but the sympathetic resonators still ring at the open-string frequencies, so a recorded note and its fitted counterpart are close in level yet not identical in spectrum
 - The six sympathetic couplings are measured at open pitch, at one dynamic level, with the undamped strings ringing freely. On the modal model the four sympathetic resonators sit at the open-string frequencies (220 / 164.814 / 146.832 / 110 Hz), excited from the pluck through those couplings and damped with their string; stopped notes and the damping of a string under the finger still use the general model
 - The first hotspot on the scan page still costs more than the ones after it, because the near detail of the instrument is decoded on that first move. Several ways of paying that cost early have been tried and taken back out again; the plain behaviour is what ships
 - The Bundle Identifier is `com.zehuiwu.electricpipa`; swap in your own team's identifier before shipping
@@ -692,7 +698,7 @@ Source code of a personal project; discussion and learning welcome.
 
 **按弦实录保留为可选项。**
 
-- v2.21–v2.23 接入的十二段按弦实录仍在:每弦三个把位——相五、品六(十二度)、品十八(两个八度)——在同一个渲染循环里播放,按重采样拉到 App 报的音高;每段管住离锚点五个半音以内的所有品,31 个按弦音位里 28 个因此由录音发声。开关默认打开。v2.25 起这三个位置同时也是 2.0.0 模型的实测锚点、各带 final6 层,所以这个开关比较的是同一位置上的实录与拟合音,而不是给一条移调的空弦打补丁
+- v2.28 起实录音色换用 stage3 那批录音:每弦 11 个实测品位、四弦共 44 段,在同一个渲染循环里播放,最多只拉两个半音就落到 App 报的音高。开关默认打开。这 11 个品位同时也是 2.0.0 模型的实测锚点、各带 final6 层,所以这个开关比较的是同一位置上的实录与拟合音
 - 波导仍留在 App 内作第二套模型,可在演奏设置里切换,参数包资源加载失败时由它接管。事件队列、滚奏时钟与渲染块两套共用,所以选择只在启动时做一次,音频路径里没有逐采样分支
 
 ### 贡献 5 · 两套模型共用的那一层技法
@@ -1148,15 +1154,21 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 品12原先是整个音域里唯一夹在两段实录之间的把位。中把位的录音只管到 fret 17,高把位从 fret 19 起,于是 fret 18 一个音掉回拟合模型,旁边的音却都是实琴在响。我把中把位的覆盖扩到六个半音,品12现在也走实录。四根弦的品11、品12、品13都逐级上行,高把位没有受影响
 - 录音里有一段来自设备的 48.8 Hz 嗡声。它在音下面听不出来,尾音里却露出来变成一点电流声,按弦实录和 final6 残差层里都有。现在每段音频在加载时、离开音频线程的情况下,过一遍 100 Hz 的四阶高通,前后各走一次。嗡声频段降了约 20 dB,每个音的基频基本不动,最低的按弦音损失不到半分贝。起音没有被搬位,播放时也没有新增计算
 
+### v2.28 · stage3 按品录音成为实录音色（2026-12-23）
+
+- 实录音色改用 stage3 那批录音(ZOOM0041–0046),不再用 v2.21 的三把位录音。那批在每根弦上实测了 11 个品位——空弦、相五、品 1/3/6/9/12/15/18/21/24——每音三遍。按音准和尾段底噪每处挑一遍,得 44 段。App 里每个品位取最近的一条,最多差两个半音,播放速率修正从原来的 41% 收窄到约 12%,旧锚点边界上的四处音色跳变随之消失
+- 每段裁成 4.3 s,起音前留 0.05 s 静音,离线滤掉设备嗡声和尾段宽频沙沙,并按同一品位的 2.0.0 模型电平校平,实录与模型之间不再有音量台阶。包内由十二段 8 s 录音换成四十四段 4.3 s,总体积 34.6 MB 替代 25.7 MB
+- `PipaRecordedPlayer` 现在知道输出端的真实采样率,播放头除了音高修正之外还按 `48000 / outputRate` 推进。此前它一律按 48 kHz 算,一旦系统把会话降到 44.1 kHz,模型仍准、所有实录却整体低约 145 音分。48 kHz 与 44.1 kHz 两种输出各测一遍,现在两者相差不到 0.1 音分
+
 ## 已知限制 / 待改进
 
-- 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。按弦只测了每弦三个位置,不是整个音域,所以这些位置之间的音仍按规则走而不是按实测走
+- 琴体滤波器与每弦环路参数已用自己的录音拟合,现在覆盖三档力度。实录音色覆盖每弦 11 个品位,夹在中间的品位由最近的录音加一点音高修正发声,不是自己的实录
 - 模态模型只在 128 个音位里的 44 个上实测(每弦 11 个);其余 80 个由这些锚点插值,品 25 的 4 个沿用自己品 24 的音色升半音。测量结果——以及起音层——只在 44 个锚点上成立:拟合报告写明 44 个位置的指标不能外推到另外 84 个,我也不在那 84 个上作此声明。那 84 个音走纯 2.0.0 配方,没有实录起音层
 - final6 起音层是残差而不是模型:一段长 3 s 的「录音减谐波重建」,重采样到拟合音位的音高,带着拨片噪声与正弦叠加缺掉的同情共振和琴体共鸣。它是采样声音,44 个锚点共 12.7 MB;其中五个锚点(四根弦的品 21、第三弦的品 9)自身稳态贴近底噪,借同弦健康邻居的层。对录音量,它改善了前 15 ms 能量误差与频谱平坦度,前 4 ms 误差反比纯 2.0.0 略差(4.02 对 3.11 dB)。验收只有我一个人听:单一听者、没有盲 ABX 测试,也没有他人的听音测试
 - 链路自己量到的第二弦尾音偏高:叠层后非谐波占比达到 48%,录音为 35.2%,可能补过了头。一轮试听没有把它判成问题,这里作为记录在案的保留
 - 这层的增益(1.5 × 1.6)、起点阈值(峰值 20%)、3 s 长度与 2.85 s 淡出都是 final6 链的冻结值,留下是因为过了听感验收。9 KB 的参数化起音曾试过但未发布:白噪声的质感听上去发「沙」,平坦度误差 0.1307,而 final6 是 0.0218
 - 模型按标称十二平均律音高合成,拟合所用的部分录音却不在标称音高上:第三弦品 21 的三遍录音强峰都在 657 Hz 附近,标称约 698 Hz,品 24 的录音也有偏移。在这些锚点上做对比因此包含音高差。拟合有意保留目标音高;第四弦品 18 沿用自己那套已认可的专门拟合
-- 可选的十二段按弦实录及其电平校准仍是 v2.21–v2.23 的值:每段管离锚点五个半音以内的品,按早先模型路径的电平校到 2.7 dB 以内。底下换成 2.0.0 音色后,这些校准按构造不再对应当前路径,所以开关是用来并排听两种声音,而不是把它们混在一起
+- 可选的 44 段 stage3 实录已按同一品位的 2.0.0 模型校平,但同情共振器仍固定在空弦频率上,所以实录与拟合音音量接近、频谱并不完全一样
 - 六对同情共振耦合系数是在空弦、单一力度、其他弦自由共振的条件下测的。模态模型上四个同情共振器固定在空弦频率(220 / 164.814 / 146.832 / 110 Hz),由拨弦经这些耦合系数激发,并随该弦一起止音;按弦音与手指止音仍沿用通用模型
 - 扫描页第一个锚点仍然比后面的贵,近景细节是在第一次移动时才解码的。提前替它付账的做法试过几轮又都撤掉了,最后保留的是最朴素的行为
 - Bundle Identifier 现在是 `com.zehuiwu.electricpipa`,上架前换成你自己的团队标识

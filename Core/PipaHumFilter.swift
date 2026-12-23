@@ -108,6 +108,51 @@ enum PipaHumFilter {
         }
     }
 
+    /// Take the hiss out of the tail of a recorded note without touching its
+    /// attack.
+    ///
+    /// The recorder's wide-band noise floor sits near 59 dB below the peak.
+    /// Under a plucked note it is inaudible, but the top string's high-position
+    /// take is the quietest of the set and is raised about four times to match
+    /// the others, which lifts the noise with it. Once the string has decayed
+    /// the note falls to the noise floor and the tail turns to a soft hiss.
+    ///
+    /// The hiss lives above 4 kHz, where the note itself has little energy: at
+    /// the attack the 2-4 kHz band is 20 dB above the 8 kHz band, and by 3 s the
+    /// note has fallen away while the noise floor stays flat. A 4 kHz low-pass
+    /// run forward and back over the buffer therefore takes about 12 dB out of
+    /// the 4-8 kHz band and 36 dB out of the band above 8 kHz in the tail.
+    ///
+    /// The filtered copy is mixed in slowly from 0.5 s to 1.5 s. The attack,
+    /// where the crisp top of the pluck lives, is left byte for byte alone;
+    /// only after the note has begun to decay does the hiss suppression take
+    /// hold. This keeps the colour of the pick and avoids a new seam at the
+    /// front of the note. Done once on load, off the audio thread.
+    private static let deHissSection = Section(
+        b0: 0.04948996, b1: 0.09897991, b2: 0.04948996,
+        a1: -1.27963242, a2: 0.47759225)
+
+    static func deHiss(_ samples: [Float], sampleRate: Double = 48_000) -> [Float] {
+        guard !samples.isEmpty, sampleRate > 0 else { return samples }
+        var filtered = forward(samples, through: deHissSection)
+        filtered = backward(filtered, through: deHissSection)
+
+        let start = Int(0.5 * sampleRate)
+        let finish = Int(1.5 * sampleRate)
+        guard start < samples.count else { return samples }
+        var out = samples
+        for i in start..<samples.count {
+            let t: Double
+            if i >= finish {
+                t = 1.0
+            } else {
+                t = Double(i - start) / Double(finish - start)
+            }
+            out[i] = samples[i] * Float(1.0 - t) + filtered[i] * Float(t)
+        }
+        return out
+    }
+
     /// Apply the same filter to one channel of an interleaved stereo buffer,
     /// leaving the other channel alone unless asked. Recorded notes are stereo;
     /// the hum is common to both channels, so both are filtered.

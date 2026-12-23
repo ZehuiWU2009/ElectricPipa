@@ -348,7 +348,7 @@ struct PipaView: View {
                         .font(.subheadline).foregroundStyle(PipaPalette.muted)
                     if audio.soundModel == .measured {
                         Toggle("按弦用实测录音", isOn: $audio.usesRecordedFrettedNotes)
-                        Text("其余音位由 2.0 模型按 128 个拟合音位发声；实琴录的那三声——相五、品六、品十八——各管前后五个半音以内的音位，按到那段里的任何音位都放它，音高拉回 App 的音名。")
+                        Text("实琴在十一处品位逐音录制，每个音位就近取一条录音，把音高拉回 App 的音名；按到中间的空档也只用最近的录音，最多差两个半音，音色不会跳。关闭开关则全部由 2.0 模型发声。")
                             .font(.subheadline).foregroundStyle(PipaPalette.muted)
                     }
                     if let note = audio.modelNote {

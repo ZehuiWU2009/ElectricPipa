@@ -99,15 +99,15 @@ let count = notes.loadFromDisk(root: root)
 print("读到 \(count) 个实录\n")
 
 for stringIndex in 0..<4 {
-    for (position, fret) in [(PipaRecordedNotes.Position.low, 5),
-                              (.mid, 12), (.high, 24)] {
+    for fret in PipaRecordedNotes.frets {
         let target = openFrequencies[stringIndex] * pow(2, Double(fret) / 12)
 
         // The recorded note, played the way the player plays it.
         var recordedSamples = [Float](repeating: 0, count: Int(2.5 * sampleRate))
-        if let note = notes.note(string: stringIndex, position: position), note.frequency > 0 {
+        if let note = notes.note(string: stringIndex, fret: fret), note.frequency > 0 {
             let ratio = target / note.frequency
-            let player = PipaRecordedPlayer(notes: PipaRecordedNotes())
+            let player = PipaRecordedPlayer(notes: notes, sampleRate: sampleRate)
+            _ = player
             // The player draws from a set of notes, so it needs the note in it.
             let holder = PipaRecordedNotes()
             _ = holder
