@@ -6,14 +6,15 @@ Stage 3 (ZOOM0041-0046, 2026-12-16) holds 44 measured positions (11 frets x
 accuracy, tail noise and low-frequency rumble. The files are cut to 4.3 s
 around the attack, cleaned of mains hum and tail hiss off line, and levelled
 to the 2.0.0 model at the same position so the model/recorded seam has no
-loudness step.
+loudness step. One anchor is substituted from a neighbouring recorded anchor
+when all three of its own takes decay into noise too quickly.
 """
 import json
 import math
 import os
 import struct
 import numpy as np
-from scipy.signal import butter, iirnotch, sosfilt, sosfiltfilt, tf2sos
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
 
 def read_wav24(path):
@@ -75,18 +76,31 @@ HUM_SOS = butter(4, 100, fs=SR, btype='highpass', output='sos')
 HISS_SOS = butter(2, 4000, fs=SR, btype='lowpass', output='sos')
 RUMBLE_SOS = butter(4, 100, fs=SR, btype='lowpass', output='sos')
 
-# Two positions need a specific take that the automatic score misses:
+# Positions that need a specific take the automatic score misses:
 # s2 pin12 take 3 has strong off-harmonic resonances at 541/809/1349/1622 Hz,
-# while take 1 has a clean harmonic series. s4 pin21 take 1 has no sub-100 Hz
-# rumble and no late burst, whereas take 2 has rumble and take 3 has a burst
-# at 4.0 s (its raw tail noise misqualified it in the earlier score).
-TAKE_OVERRIDES = {('s2', 18): 1, ('s4', 27): 1}
+# while take 1 has a clean harmonic series. s4 pin09 take 2 has a -46.8 dBFS
+# burst at 3.0 s, and s1 pin09 take 1 has a -49.3 dBFS burst at 2.5 s; the
+# chosen takes for both stay clean around -59 to -64 dBFS.
+# s1 pin09 take 2 removes an off-harmonic 2114 Hz peak (25% of H1..H8);
+# s1 pin12 take 3 has the smoothest decay and tail noise for the f18 anchor.
+TAKE_OVERRIDES = {('s2', 18): 1, ('s4', 15): 1, ('s1', 15): 2, ('s1', 18): 3}
 
-# Stationary room modes that show up in the s4 pin21 sustain. The string's
-# fundamental there is weak, so these off-harmonic modes dominate the tail and
-# read as a buzz. All of them sit well away from the 523.3 Hz harmonics, so
-# narrow zero-phase notches remove them without touching the note itself.
-ROOM_NOTCHES = {'s4_f27.wav': (133.6, 440.9, 496.0, 588.7, 660.3, 1104.9, 1158.3)}
+# Narrowband spectral unification for the three s1 anchors spanning pins 7-11.
+# The lower anchor has almost no fundamental while the upper ones are
+# fundamental-dominated, which makes both seams sound abrupt. Harmonic gains
+# are zero-phase so phase and the non-harmonic noise floor stay untouched.
+S1_UNIFY = dict(
+    fundamentalCapDb=7.0,
+    f12Alpha=0.60,
+    f15Alpha=0.45,
+    f12DecayDb=-23.0,
+    decayStart=0.55,
+    decayEnd=2.20,
+)
+
+# Positions whose three own takes all lose the fundamental into noise within
+# 1.5 s. Reuse a neighbouring recorded anchor, resampled to the target pitch.
+ANCHOR_SUBSTITUTES = {('s4', 27): ('s4', 30)}
 
 
 def stage3_files():
@@ -153,21 +167,34 @@ def clean_channel(x):
     return y * (1 - t) + lp * t
 
 
-def remove_room_modes(x, freqs, q=30.0):
-    """Notch stationary room modes with zero-phase narrow filters."""
-    y = x
-    for fq in freqs:
-        b, a = iirnotch(fq, q, fs=SR)
-        y = sosfiltfilt(tf2sos(b, a), y)
-    return y
+def peak_hz(x, target, sr=SR, t0=0.05, t1=0.7):
+    """FFT peak within +/-3 semitones of target, with parabolic interpolation."""
+    seg = x[int(t0 * sr):int(t1 * sr)].astype(float)
+    seg -= seg.mean()
+    n = 1 << 18
+    S = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n))
+    fr = np.fft.rfftfreq(n, 1 / sr)
+    m = (fr >= target * 2 ** (-3 / 12)) & (fr <= target * 2 ** (3 / 12))
+    ii = np.where(m)[0]
+    i = int(ii[np.argmax(S[ii])])
+    if 0 < i < len(S) - 1:
+        a, b, c = S[i - 1], S[i], S[i + 1]
+        den = a - 2 * b + c
+        if abs(den) > 1e-20:
+            d = 0.5 * (a - c) / den
+            if abs(d) < 1:
+                return fr[i] + d * (fr[1] - fr[0])
+    return fr[i]
 
 
-def fade_tail(x, start=1.5, end=2.6):
-    """Fade out an inaudible tail so its stationary hiss does not linger."""
-    a, b = int(start * SR), int(end * SR)
-    t = np.concatenate([np.zeros(a), np.linspace(0, 1, b - a),
-                        np.ones(max(0, len(x) - b))])[:len(x)]
-    return x * (1 - t)
+def resample_stereo(x, length_ratio):
+    """Resample to length_ratio times the duration; pitch scales by 1/length_ratio."""
+    n = int(round(x.shape[1] * length_ratio))
+    idx = np.arange(n) / length_ratio
+    i0 = np.floor(idx).astype(int)
+    frac = (idx - i0)[None, :]
+    i0 = np.clip(i0, 0, x.shape[1] - 2)
+    return x[:, i0] * (1.0 - frac) + x[:, i0 + 1] * frac
 
 
 def write_wav16(path, stereo):
@@ -182,6 +209,160 @@ def write_wav16(path, stereo):
     with open(path, 'wb') as fh:
         fh.write(header + data)
     return frames
+
+
+def apply_substitutes(manifest):
+    """Replace anchors whose own takes are unusable with a shifted neighbour."""
+    by_name = {n['file']: n for n in manifest}
+    for entry in manifest:
+        sub = ANCHOR_SUBSTITUTES.get((entry['string'], entry['fret']))
+        if sub is None:
+            continue
+        src_label, src_fret = sub
+        src_name = '%s_f%02d.wav' % (src_label, src_fret)
+        src = by_name[src_name]
+        x, sr = read_wav24(os.path.join(OUT, src_name))
+        target = entry['targetHz']
+        src_hz = peak_hz(x.mean(0), src['targetHz'], sr)
+        length_ratio = src_hz / target
+        y = resample_stereo(x, length_ratio)
+        frames = int(4.3 * SR)
+        if y.shape[1] < frames:
+            y = np.pad(y, ((0, 0), (0, frames - y.shape[1])))
+        else:
+            y = y[:, :frames]
+        a, b = int(0.05 * SR), int(0.55 * SR)
+        rms = float(np.sqrt(np.mean(y[:, a:b] ** 2)))
+        y *= entry['modelRMS'] / max(rms, 1e-6)
+        write_wav16(os.path.join(OUT, entry['file']), y)
+        post_hz = peak_hz(y.mean(0), target, SR)
+        entry.update(
+            source=src['source'], zoom=src['zoom'], take=src['take'],
+            substitutedFrom=src_name, resampleRatio=round(length_ratio, 5),
+            sourceCents=src['sourceCents'], pitchHz=round(post_hz, 2),
+            pitchRatio=round(target / post_hz, 5),
+            sourceRMS=round(rms, 5),
+            trim=round(entry['modelRMS'] / max(rms, 1e-6), 3),
+            noiseDb=src['noiseDb'], rumbleDb=src['rumbleDb'],
+            peak=round(float(np.max(np.abs(y))), 3),
+        )
+        print('%-12s substituted from %s ratio=%.4f peak=%.3f pitch=%.1fHz'
+              % (entry['file'], src_name, length_ratio, np.max(np.abs(y)), post_hz))
+    return manifest
+
+
+def harmonic_peaks(x, hz, kmax=8, t0=0.05, t1=0.55):
+    """Narrow peak amplitude of harmonics 1..kmax over the note body."""
+    seg = (x.mean(0) if x.ndim == 2 else x)[int(t0 * SR):int(t1 * SR)]
+    n = 1 << 17
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n))
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    return np.array([
+        float(np.max(spec[(fr >= k * hz * .96) & (fr <= k * hz * 1.04)]))
+        for k in range(1, kmax + 1)
+    ])
+
+
+def shape_from_peaks(peaks):
+    """Normalise harmonic peaks to a share of 1..8, for shape comparison."""
+    return peaks / peaks.sum()
+
+
+def shape_distance(a, b):
+    """RMS log distance between two harmonic shapes."""
+    return float(np.sqrt(np.mean((np.log10(a + 1e-4) - np.log10(b + 1e-4)) ** 2)))
+
+
+def note_decay_db(x, t0=0.9, t1=1.9):
+    """Body-to-sustain level drop in dB, used for decay alignment."""
+    y = x.mean(0) if x.ndim == 2 else x
+    body = 20 * np.log10(np.sqrt(np.mean(y[int(.05 * SR):int(.55 * SR)] ** 2)) + 1e-9)
+    sustain = 20 * np.log10(np.sqrt(np.mean(y[int(t0 * SR):int(t1 * SR)] ** 2)) + 1e-9)
+    return sustain - body
+
+
+def harmonic_eq(x, hz, gains):
+    """Apply per-harmonic zero-phase band gains; leaves the noise floor as is."""
+    y = x.copy()
+    for k, g in enumerate(gains, start=1):
+        if abs(g - 1.0) < 1e-4:
+            continue
+        sos = butter(4, [k * hz * .96, k * hz * 1.04], fs=SR, btype='bandpass', output='sos')
+        band = np.stack([sosfiltfilt(sos, x[0]), sosfiltfilt(sos, x[1])])
+        y += (g - 1.0) * band
+    return y
+
+
+def level_to(x, reference):
+    """Match the 0.05-0.55 s RMS of x to that of reference."""
+    a, b = int(.05 * SR), int(.55 * SR)
+    return x * np.sqrt(np.mean(reference[:, a:b] ** 2)) / np.sqrt(np.mean(x[:, a:b] ** 2))
+
+
+def attenuate_tail_to(x, target, t0, t_end):
+    """Extra decay from t0 to t_end, then a flat plateau, solved by bisection.
+
+    Only attenuates: never amplifies the tail or its noise floor. Keeping the
+    extra slope finite avoids cutting the note off or changing its tail rate.
+    """
+    n = x.shape[1]
+    t = np.arange(n) / SR
+    span = t_end - t0
+
+    def with_rate(rate):
+        d = rate * np.clip(t - t0, 0.0, span)
+        return x * (10.0 ** (-d / 20.0))[None, :]
+
+    lo, hi = 0.0, 40.0
+    for _ in range(18):
+        mid = .5 * (lo + hi)
+        if note_decay_db(with_rate(mid)) > target:
+            lo = mid
+        else:
+            hi = mid
+    return with_rate(.5 * (lo + hi))
+
+
+def apply_timbre_unification(manifest):
+    """Smooth the s1 timbre step across f12 -> f15 -> f18 (pins 7-11)."""
+    by_key = {(n['string'], n['fret']): n for n in manifest}
+    x0, x1, x2 = (read_wav24(os.path.join(OUT, 's1_f%02d.wav' % f))[0] for f in (12, 15, 18))
+    hz = {f: measure_hz(x.mean(0), by_key[('s1', f)]['targetHz'], SR)
+          for f, x in ((12, x0), (15, x1), (18, x2))}
+    s0 = shape_from_peaks(harmonic_peaks(x0, hz[12]))
+    s1 = shape_from_peaks(harmonic_peaks(x1, hz[15]))
+    s2 = shape_from_peaks(harmonic_peaks(x2, hz[18]))
+
+    # f12: lift the missing fundamental (capped) and trim the upper partials.
+    g12 = (s1 / s0) ** S1_UNIFY['f12Alpha']
+    g12[0] = min(g12[0], 10 ** (S1_UNIFY['fundamentalCapDb'] / 20))
+    y0 = level_to(harmonic_eq(x0, hz[12], g12), x0)
+    y0 = attenuate_tail_to(y0, S1_UNIFY['f12DecayDb'],
+                           S1_UNIFY['decayStart'], S1_UNIFY['decayEnd'])
+    r0 = shape_from_peaks(harmonic_peaks(y0, hz[12]))
+
+    # f15: move toward the geometric midpoint of the finished f12 and f18.
+    mid = np.exp(.5 * (np.log(r0 + 1e-6) + np.log(s2 + 1e-6)))
+    mid /= mid.sum()
+    g15 = (mid / s1) ** S1_UNIFY['f15Alpha']
+    y1 = level_to(harmonic_eq(x1, hz[15], g15), x1)
+
+    for fret, y, orig in ((12, y0, x0), (15, y1, x1)):
+        entry = by_key[('s1', fret)]
+        write_wav16(os.path.join(OUT, entry['file']), y)
+        entry.update(
+            noiseDb=round(tail_noise(y.mean(0), SR), 1),
+            rumbleDb=round(rumble_db(y.mean(0), SR), 1),
+            peak=round(float(np.max(np.abs(y))), 3),
+            timbreUnified=True,
+        )
+        print('%-12s unified: d12-15=%.3f d15-18=%.3f decay=%.1f noise=%.1f'
+              % (entry['file'],
+                 shape_distance(shape_from_peaks(harmonic_peaks(y0, hz[12])),
+                                shape_from_peaks(harmonic_peaks(y1, hz[15]))),
+                 shape_distance(shape_from_peaks(harmonic_peaks(y1, hz[15])), s2),
+                 note_decay_db(y), tail_noise(y.mean(0), SR)))
+    return manifest
 
 
 def main():
@@ -227,16 +408,6 @@ def main():
             a, b = int(0.25 * sr), int(4.55 * sr)
             cut = ch[:, a:b]
             cleaned = np.stack([clean_channel(cut[0]), clean_channel(cut[1])])
-            if outname in ROOM_NOTCHES:
-                modes = ROOM_NOTCHES[outname]
-                fixed = []
-                for channel in cleaned:
-                    # A second hum pass removes the residual low roar without
-                    # touching the 523 Hz fundamental.
-                    channel = sosfiltfilt(HUM_SOS, channel)
-                    channel = remove_room_modes(channel, modes)
-                    fixed.append(fade_tail(channel))
-                cleaned = np.stack(fixed)
             # Level against the 2.0 model at the same position, over 0.05-0.55 s.
             seg = cleaned[:, int(0.05 * sr):int(0.55 * sr)]
             rms = float(np.sqrt(np.mean(seg ** 2)))
@@ -264,6 +435,8 @@ def main():
                   % (outname, best['take'], cents, noise, low, trim,
                      np.max(np.abs(cleaned)), target / post_hz))
 
+    apply_substitutes(manifest)
+    apply_timbre_unification(manifest)
     with open(os.path.join(OUT, 'stage3-notes-manifest.json'), 'w') as fh:
         json.dump(dict(source='ZOOM0041-0046 (stage 3, 2026-12-16)',
                        sampleRate=SR, duration=4.3, frets=FRETS, notes=manifest),

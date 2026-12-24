@@ -583,6 +583,13 @@ Each round below was driven by something the previous round could not do. The fi
 - The take selection used to score only pitch error and 2–10 kHz tail noise, which let two flawed takes through. The second string at fret 18 had strong non-harmonic resonances at 541 / 809 / 1349 / 1622 Hz, about 10 dB above the other takes; it now uses take 1, where only the fundamental and its harmonics remain. The first string at fret 27 carried sub-100 Hz rumble at −76.4 dBFS in take 2 and a late spike in take 3; it now uses take 1, with seven narrow room-mode notches, a second 100 Hz high-pass and an early tail fade applied to that file alone.
 - The exporter now also measures sub-100 Hz rumble and tail noise at several points in the decay, and records `rumbleDb` in the manifest. Only `s2_f18.wav`, `s3_f27.wav` and `s4_f27.wav` changed; the other 41 recordings are byte-identical to v2.29. Source comments across the project were translated to English.
 
+### v2.31 · Smooth the first string's upper-middle transition (2026-12-24)
+
+- The fourth string at pin 9 (fret 15) moved to take 1. At pin 21 (fret 27) all three takes lost the fundamental into noise too quickly, so that anchor no longer uses its own recording: it is resampled from the healthy fret-30 anchor of the same string by 1.24531× (651.61 → 523.23 Hz), with `substitutedFrom` and `resampleRatio` recorded in the manifest. The first string at pin 9 first tried take 3, then settled on take 2 in the unified pass below.
+- On the first string the seams at pins 7–8 and 10–11, that is anchors f12 → f15 → f18, still sounded abrupt. Narrow-band harmonic analysis over 0.05–0.55 s explained why. At f12 all three takes put only 2.4–4.3% of their H1–H8 energy in the fundamental and 48–58% in the second harmonic, giving a thin, whistle-like tone. At f15 take 3 the fundamental rose to 32.6% while H4 carried a 25.3% spike at 2114 Hz; takes 1 and 2 sit at 6–8% there. At f18 take 2 the fundamental reached 54.4% with weak upper partials. Decay also stepped down: −18.1 / −26.6 / −28.0 dB from 0.05–0.55 s to 0.9–1.9 s.
+- Swapping takes removes the 2114 Hz spike but cannot close the f12 → f15 gap, since every f12 take has the same missing fundamental. `apply_timbre_unification()` in `Scripts/export_stage3_notes.py` applies zero-phase narrowband band-pass gains to the harmonics of f12 and f15, capped at +7 dB on the fundamental, leaving phase and the non-harmonic noise floor untouched. The tail of f12 then gets a bounded exponential slope solved by bisection, so no tail is ever amplified; f18 uses take 3 unchanged.
+- Log harmonic-shape distance across the two seams drops from 0.454 / 0.562 to 0.209 / 0.355, decay becomes −23.0 / −24.9 / −26.0 dB, and tail noise −85.2 / −57.6 / −58.2 dBFS. Five WAV files differ from v2.30 (`s4_f15`, `s4_f27`, `s1_f12`, `s1_f15`, `s1_f18`); the other 39 are byte-identical. The full diagnostic chain, rejected alternatives and criteria are recorded in `ElectricPipa-Modal/recorded-playback-refinement/`.
+
 ## Known Limitations / To Be Improved
 
 - The body filter bank and the per-string loop parameters of the waveguide are fitted from recordings of my own instrument, now at three levels of force. The recorded voice covers eleven frets per string; the notes between them are played from the nearest recording with a small pitch correction, not from their own take
@@ -1181,6 +1188,13 @@ xcrun swiftc -swift-version 6 -o PipaRenderer \
 - 三弦 fret 27 偏轻,是因为 `MODEL_RMS` 里这一格的目标值 0.0092 来自 2.0.0 模型在该锚点的失真拟合(信噪比 4.6、基频占比不合格),比相邻的 fret 24 与 fret 30 低约 8.5 dB,把一条原本正常的录音压到 0.358 倍。改用相邻两格插值的 0.0255 后,起音电平回到 0.0493、峰值 0.433,与上下两品持平
 - 原先选 take 只看音准和 2–10 kHz 尾段底噪,放过了两条有问题的录音。二弦 fret 18 的 take 3 在 541 / 809 / 1349 / 1622 Hz 有很强的非谐波共振峰,比另外两遍高约 10 dB,现改 take 1,只剩基频与谐波。一弦 fret 27 的 take 2 带 100 Hz 以下的低频隆隆声(−76.4 dBFS),take 3 尾段有突刺,现改 take 1,并只对这一条加七道窄带房间驻波陷波、第二级 100 Hz 高通和提前淡出
 - 导出脚本现在也量 100 Hz 以下的隆隆声,并在衰减的多个时刻取尾噪,清单增加 `rumbleDb` 字段。44 段里只有 `s2_f18.wav`、`s3_f27.wav`、`s4_f27.wav` 变化,其余 41 段与 v2.29 逐字节一致。工程源码注释统一改成英文
+
+### v2.31 · 抹平一弦中高把位的音色过渡（2026-12-24）
+
+- 四弦品 9（内部 fret 15）改用 take 1。四弦品 21（fret 27）三遍录音的基频都太快掉进底噪,于是不再用它自己的录音,改由同弦健康的 fret 30 锚点重采样 1.24531 倍得到（651.61 → 523.23 Hz）,清单里记下 `substitutedFrom` 与 `resampleRatio`。一弦品 9 先试过 take 3,在下面的统一处理里定为 take 2
+- 一弦品 7→品 8 与品 10→品 11 两处接缝,也就是锚点 f12 → f15 → f18,听感上仍显得突兀。对 0.05–0.55 s 做窄带谐波分析后原因很清楚:f12 的三遍录音基频只占 H1–H8 能量的 2.4–4.3%,二倍频占 48–58%,声音薄而发哨;f15 的 take 3 基频升到 32.6%,四倍频却在 2114 Hz 有个占 25.3% 的尖峰,take 1/2 同处只有 6–8%;f18 的 take 2 基频占 54.4%,高次谐波很弱。衰减也一级一级往下掉:从 0.05–0.55 s 到 0.9–1.9 s 分别是 −18.1 / −26.6 / −28.0 dB
+- 单靠换 take 能去掉 2114 Hz 尖峰,却抹不平 f12→f15,因为 f12 三遍录音的基频都同样缺失。`Scripts/export_stage3_notes.py` 新增 `apply_timbre_unification()`:对 f12 与 f15 的各次谐波加零相位窄带带通增益,基频抬升上限 +7 dB,相位与非谐波噪声底都不动;再对 f12 尾音用二分求解一条有上限的指数斜率,只压不放大。f18 保持 take 3 不动
+- 两处接缝的谐波形状对数距离从 0.454 / 0.562 降到 0.209 / 0.355,衰减变为 −23.0 / −24.9 / −26.0 dB,尾噪 −85.2 / −57.6 / −58.2 dBFS。与 v2.30 相比只有五个 WAV 变化（`s4_f15`、`s4_f27`、`s1_f12`、`s1_f15`、`s1_f18`）,其余 39 段逐字节一致。完整诊断链、被否方案与判据记在 `ElectricPipa-Modal/recorded-playback-refinement/`
 
 ## 已知限制 / 待改进
 
