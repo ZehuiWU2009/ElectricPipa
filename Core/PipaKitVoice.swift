@@ -16,9 +16,9 @@ import Foundation
 /// 2. Pluck position and brightness trim. Both weight the modes multiplicatively
 ///    and are exact no-ops at the neutral settings (position 0.5, tilt 0), so
 ///    the default sound is the fitted 2.0.0 note untouched.
-/// 3. The final6 attack layer. For the 44 measured anchors the stored 3 s
-///    residual is added on top of the sinusoidal modes; the remaining 84 notes
-///    carry no measured residual and render as pure 2.0.0.
+/// 3. The final6 attack layer. All 128 notes add a 3 s residual on top of the
+///    sinusoidal modes: 44 measured anchors plus 84 interpolated from adjacent
+///    anchors on the same string, so every note has a pick transient.
 ///
 /// Everything is allocated in `init`, which the synth runs on the main thread.
 /// `start`, `retune`, `damp`, `silence` and `renderSample` never allocate, so

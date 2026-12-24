@@ -8,10 +8,9 @@
 //  and levelled to the 2.0.0 model at the same position. The app only has to
 //  read those files and play them; no filtering happens on launch.
 //
-//  Each fret in the app maps to the nearest recorded fret, at most two
-//  semitones away. Pitch is brought onto the app's note name with a small
-//  playback-rate correction, so a note never stretches more than a few
-//  percent and neighbouring frets keep the same timbre.
+//  Only these 44 measured frets play a cleaned take. Every other position in
+//  the app uses its own fitted 2.0.0 recipe. Each take receives a small
+//  playback-rate correction so it lands on the app's nominal pitch.
 
 import Foundation
 
@@ -116,20 +115,6 @@ final class PipaRecordedNotes: @unchecked Sendable {
               notes[string].indices.contains(fret) else { return nil }
         guard let note = notes[string][fret], note.frameCount > 0 else { return nil }
         return note
-    }
-
-    /// The recorded fret nearest a requested fret.
-    static func nearestFret(for fret: Int) -> Int {
-        var best = frets[0]
-        var distance = Int.max
-        for candidate in frets {
-            let d = abs(candidate - fret)
-            if d < distance {
-                distance = d
-                best = candidate
-            }
-        }
-        return best
     }
 
     // MARK: - Resources

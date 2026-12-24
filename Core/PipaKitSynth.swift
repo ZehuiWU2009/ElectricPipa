@@ -7,8 +7,9 @@ import Foundation
 ///
 /// This replaces the earlier measured modal engine: instead of four open-string
 /// presets shifted by pitch, `clean.json` supplies one fitted recipe for each
-/// of the 4 strings x 32 positions, and the 44 measured anchors carry the
-/// final6 3 s residual extracted from the stage-3 recordings. The voice bank is
+/// of the 4 strings x 32 positions, and all 128 positions carry a 3 s final6
+/// residual: 44 measured anchors from the stage-3 recordings plus 84
+/// interpolated from adjacent anchors on the same string. The voice bank is
 /// built once on the main thread; the render thread only starts and renders
 /// the pre-built voices, with no allocation or locking.
 ///
@@ -20,8 +21,8 @@ final class PipaKitSynth: PipaSoundEngine {
     static let fretCount = PipaKitModel.fretsPerString
 
     /// The eleven frets recorded on every string in the stage-3 session.
-    /// Every fret in the app uses the recording at the nearest one of these,
-    /// at most two semitones away, so the playback-rate correction stays small.
+    /// Only these 44 positions play a cleaned take; every other position uses
+    /// its own fitted 2.0.0 recipe.
     static let recordedFrets: [Int] = PipaRecordedNotes.frets
 
     private var recordedNotes: PipaRecordedNotes?
@@ -90,14 +91,15 @@ final class PipaKitSynth: PipaSoundEngine {
         diagnosticPluckCount += 1
         let clampedFret = max(0, min(fret, Self.fretCount - 1))
 
-        // Where a stage-3 recording exists, it answers for the nearest fret.
-        // The model handles everything if the recordings have not loaded or
-        // the player has switched them off.
-        if usesRecordedFrettedNotes, let player = recordedPlayer {
-            let recorded = PipaRecordedNotes.nearestFret(for: clampedFret)
+        // Only the 44 measured anchors play a cleaned take. The other 84
+        // positions fall through to their own fitted 2.0.0 recipe. The model
+        // also handles everything if the recordings have not loaded or the
+        // player has switched them off.
+        if usesRecordedFrettedNotes, let player = recordedPlayer,
+           PipaRecordedNotes.frets.contains(clampedFret) {
             let ratio = recordedPitchRatio(string: string, fret: clampedFret,
-                                           recordedFret: recorded)
-            if player.pluck(string: string, recordedFret: recorded,
+                                           recordedFret: clampedFret)
+            if player.pluck(string: string, recordedFret: clampedFret,
                             velocity: velocity, pitchRatio: ratio) {
                 exciteOthers(string: string, velocity: velocity)
                 return

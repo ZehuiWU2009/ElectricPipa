@@ -24,6 +24,7 @@ Outputs:
 
 Usage:
   python3 Scripts/export_attack_layer.py
+  python3 Scripts/extend_attack_layer_128.py   # second stage: fill the 84 other notes
 """
 import glob
 import hashlib

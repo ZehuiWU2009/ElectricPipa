@@ -111,11 +111,13 @@ final class AudioEngine: ObservableObject {
     ///
     /// The fitted model covers all 128 positions. The recordings are the real
     /// instrument at eleven frets per string, and this switch lets them answer
-    /// for the fret nearest each one.
+    /// for those 44 measured anchors while the other 84 positions keep their
+    /// own fitted recipe.
     ///
-    /// On by default. The recordings load in the background; until they arrive
-    /// the fitted model answers, and the kernel is rebuilt once they are ready.
-    @Published var usesRecordedFrettedNotes: Bool = true {
+    /// Off by default so all 128 positions share one continuous fitted voice.
+    /// When switched on, the recordings load in the background; until they
+    /// arrive the fitted model answers, and the kernel is rebuilt once ready.
+    @Published var usesRecordedFrettedNotes: Bool = false {
         didSet {
             guard usesRecordedFrettedNotes != oldValue else { return }
             DispatchQueue.main.async { [weak self] in self?.rebuild() }

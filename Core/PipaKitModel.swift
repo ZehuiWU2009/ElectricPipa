@@ -12,15 +12,16 @@ import Foundation
 /// fret; the app owns the audio graph, so the model is loaded here once and
 /// its voices are started on the render thread.
 ///
-/// The attack-enhancement result is attached per measured note. Each of the
-/// 44 anchors carries a 3 s mono residual layer extracted from the stage-3
-/// recordings with the frozen `final6` chain (20% peak onset, 50 ms / 25 ms
-/// segmented least squares, 2.85 s fade, resampled onto the fitted note
-/// pitch). The five anchors whose steady state sits near the noise floor use
-/// the same adjacent healthy donors as `clean_substitute.py` (s1/s2/s3/s4
-/// pin21 and s3 pin09). The remaining 84 interpolated/extrapolated notes have
-/// no recording to extract from and stay 2.0.0-only, as the fitting report
-/// warns against extrapolating the 44-position measurements.
+/// Every one of the 128 notes carries a 3 s mono final6 residual layer, so
+/// the fitted 2.0.0 voice never lacks a pick transient. The 44 measured
+/// anchors store residuals extracted from the stage-3 recordings with the
+/// fixed-parameter final6 chain: 20% peak onset, 50 ms / 25 ms segmented
+/// least squares, 2.85 s fade, resampled onto the fitted note pitch. The five
+/// anchors whose steady state sits near the noise floor use the same adjacent
+/// healthy donors as `clean_substitute.py`, namely s1/s2/s3/s4 pin21 and
+/// s3 pin09. The other 84 notes interpolate the two adjacent measured
+/// residuals on the same string, pitch-aligned to the target fret and scaled
+/// by the final6 calibration against that note's fitted steady-state RMS.
 ///
 /// Voice numbering: the app indexes strings from the thickest (0, Chan) to
 /// the thinnest (3, Zi); the kit numbers them the other way round (first is
@@ -62,7 +63,7 @@ struct PipaKitModel {
     static let sourceSampleRate = 48_000.0
     static let fretsPerString = 32
     static let expectedNoteCount = 128
-    static let expectedAttackAnchors = 44
+    static let expectedAttackAnchors = 128
     static let attackFrameCount = 144_000
 
     /// Kit order: 4 strings (s1 thinnest .. s4 thickest) x 32 frets.
