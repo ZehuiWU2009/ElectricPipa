@@ -145,10 +145,10 @@ The techniques are scheduled in the audio core and work with either model; what 
 
 **Differentiable physical modelling keeps the equations and changes the fitting method.** Re-implement the same physical model inside an autodiff framework and the whole chain can be fitted end-to-end by gradient descent:
 
-- Engel, J. H., Hantrakul, L., Gu, L., & Roberts, A. (2020). *DDSP: Differentiable Digital Signal Processing.* ICLR 2020. Established differentiable DSP as a composable building block, including a differentiable Karplus-Strong loop in its teaching material.
+- Engel, J. H., Hantrakul, L., Gu, L., & Roberts, A. (2020). *DDSP: Differentiable Digital Signal Processing.* ICLR 2020, arXiv:2001.04643. Established differentiable DSP as a composable building block, including a differentiable Karplus-Strong loop in its teaching material.
 - Tablas de Paula, P., Südholt, D., & Reiss, J. D. (2025). *Differentiable Karplus-Strong.* DMRN+20 Workshop, King's College London, Centre for Digital Music, Queen Mary University of London. A fully differentiable, time-domain extended KSA optimised end to end; gradient descent beat a genetic algorithm on an acoustic guitar dataset. The two future directions the paper names, body resonances from parallel filters and inharmonicity from an all-pass in the string loop, are both already implemented in this project.
 - Diaz, R., et al. (2025). *Fast Differentiable Modal Simulation of Non-linear Strings, Membranes, and Plates.* arXiv:2505.05940. A differentiable GPU framework in JAX for nonlinear modal synthesis; it recovers tension, stiffness and geometry from recordings and runs about twice real-time at 100 modes.
-- Zheleznov, V., Bilbao, S., Wright, A., & King, S. (2025). *Learning Nonlinear Dynamics in Physical Modelling Synthesis using Neural Ordinary Differential Equations.* Proceedings of DAFx25, Ancona. arXiv:2505.10511. A hybrid model: the linear modal part stays analytic and exact, and a small network learns only the nonlinear coupling that produces pitch glides and amplitude-dependent brightness.
+- Zheleznov, V., Bilbao, S., Wright, A., & King, S. (2025). *Learning Nonlinear Dynamics in Physical Modelling Synthesis using Neural Ordinary Differential Equations.* Proceedings of DAFx25, Ancona. arXiv:2505.10511. A hybrid model: the linear modal part stays analytic and exact, and a small network learns only the nonlinear coupling that produces pitch glides and amplitude-dependent brightness. A journal version, *Stable Differentiable Modal Synthesis for Learning Nonlinear Dynamics*, appeared in Journal of the Audio Engineering Society 74(7/8), 513-523 (2026), DOI 10.17743/jaes.2026.0269.
 
 **Why this project keeps a physical core instead of training a neural waveform model.** A WaveNet-class model can match a timbre, but it is a black box: large, latency-heavy, and silent on why a Pipa sounds like a Pipa. A differentiable physical model stays interpretable. Every parameter remains a physical quantity that can be read off and written back into the Swift kernel, and the whole thing still runs in real time on an iPhone.
 
@@ -768,10 +768,10 @@ Source code of a personal project; discussion and learning welcome.
 
 **可微分物理建模保留方程,改变拟合方法。** 把同一套物理模型搬进自动微分框架,整条链就能用梯度下降端到端拟合:
 
-- Engel, J. H., Hantrakul, L., Gu, L., & Roberts, A. (2020). *DDSP: Differentiable Digital Signal Processing.* ICLR 2020。把可微分 DSP 确立为可组合的基础件,其教学材料里就包含一个可微分的 Karplus-Strong 环路。
+- Engel, J. H., Hantrakul, L., Gu, L., & Roberts, A. (2020). *DDSP: Differentiable Digital Signal Processing.* ICLR 2020,arXiv:2001.04643。把可微分 DSP 确立为可组合的基础件,其教学材料里就包含一个可微分的 Karplus-Strong 环路。
 - Tablas de Paula, P., Südholt, D., & Reiss, J. D. (2025). *Differentiable Karplus-Strong.* DMRN+20 研讨会,伦敦国王学院,伦敦玛丽女王大学数字音乐中心。完全可微分的时域扩展 KSA,端到端优化,在吉他数据集上梯度下降优于遗传算法。论文点出的两个未来方向,琴体用并行滤波器、非谐性用弦环路里的全通,本项目都已经实现。
 - Diaz, R., et al. (2025). *Fast Differentiable Modal Simulation of Non-linear Strings, Membranes, and Plates.* arXiv:2505.05940。JAX 写的可微分 GPU 模态合成框架,能从录音反演张力、刚度与几何参数,100 个模态下约为两倍实时。
-- Zheleznov, V., Bilbao, S., Wright, A., & King, S. (2025). *Learning Nonlinear Dynamics in Physical Modelling Synthesis using Neural Ordinary Differential Equations.* DAFx25 会议论文集,安科纳。混合模型:线性模态部分保持解析精确,只让一个小网络学非线性耦合,而滑音与亮度随力度变化正来自这部分耦合。
+- Zheleznov, V., Bilbao, S., Wright, A., & King, S. (2025). *Learning Nonlinear Dynamics in Physical Modelling Synthesis using Neural Ordinary Differential Equations.* DAFx25 会议论文集,安科纳,arXiv:2505.10511。混合模型:线性模态部分保持解析精确,只让一个小网络学非线性耦合,而滑音与亮度随力度变化正来自这部分耦合。其期刊版 *Stable Differentiable Modal Synthesis for Learning Nonlinear Dynamics* 发表于 Journal of the Audio Engineering Society 74(7/8), 513-523 (2026),DOI 10.17743/jaes.2026.0269。
 
 **为什么本项目保留物理内核,而不是训一个神经波形模型。** WaveNet 一类模型能拟合音色,但它是黑箱:模型大、延迟高,而且回答不了「为什么琵琶像琵琶」。可微分物理模型保持可解释,每个参数都是一个可以读出来、写回 Swift 内核的物理量,整套东西还能在 iPhone 上实时跑。
 
